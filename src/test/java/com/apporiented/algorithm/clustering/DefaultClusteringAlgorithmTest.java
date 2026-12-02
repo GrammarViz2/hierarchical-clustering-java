@@ -16,16 +16,16 @@
 
 package com.apporiented.algorithm.clustering;
 
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class DefaultClusteringAlgorithmTest {
 
 	private double[][] distances;
 	private String[] names;
 
-	@Before
+	@BeforeEach
 	public void setup() {
 		distances = SampleClusterData.DISTANCES;
 		names = SampleClusterData.NAMES;
@@ -35,7 +35,7 @@ public class DefaultClusteringAlgorithmTest {
 	public void testClusteringAvgLink() {
 		ClusteringAlgorithm alg = new DefaultClusteringAlgorithm();
 		Cluster c = alg.performClustering(distances, names, new AverageLinkageStrategy());
-		Assert.assertNotNull(c);
+		Assertions.assertNotNull(c);
 	}
 
 	@Test
@@ -44,9 +44,9 @@ public class DefaultClusteringAlgorithmTest {
 		try {
 			Cluster c = alg.performClustering(distances, SampleClusterData.NAMES_WITH_DUPLICATE,
 					new AverageLinkageStrategy());
-			Assert.fail("Exception expected");
+			Assertions.fail("Exception expected");
 		} catch (IllegalArgumentException e) {
-			Assert.assertEquals("Duplicate names", e.getMessage());
+			Assertions.assertEquals("Duplicate names", e.getMessage());
 		}
 	}
 

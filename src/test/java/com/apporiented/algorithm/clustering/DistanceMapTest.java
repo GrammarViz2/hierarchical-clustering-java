@@ -1,14 +1,14 @@
 package com.apporiented.algorithm.clustering;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class DistanceMapTest {
     DistanceMap map = new DistanceMap();
-	ClusterPair ab = new ClusterPair(new Cluster("a"), new Cluster("b"), 1.0);
-	ClusterPair bc = new ClusterPair(new Cluster("b"), new Cluster("c"), 2.0);
-	ClusterPair ca = new ClusterPair(new Cluster("c"), new Cluster("a"), 3.0);
+    ClusterPair ab = new ClusterPair(new Cluster("a"), new Cluster("b"), 1.0);
+    ClusterPair bc = new ClusterPair(new Cluster("b"), new Cluster("c"), 2.0);
+    ClusterPair ca = new ClusterPair(new Cluster("c"), new Cluster("a"), 3.0);
 
     @Test
     public void testMapWorksWithSameDistance() throws Exception {
