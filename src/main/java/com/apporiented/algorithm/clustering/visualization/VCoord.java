@@ -21,8 +21,8 @@ package com.apporiented.algorithm.clustering.visualization;
  */
 public class VCoord {
 
-    private double x;
-    private double y;
+    private final double x;
+    private final double y;
     
     public VCoord(double x, double y) {
         this.x = x;
@@ -41,13 +41,18 @@ public class VCoord {
     public boolean equals(Object obj) {
         if (obj instanceof VCoord) {
             VCoord other = (VCoord)obj;
-            return x == other.getX() && y == other.getY();
+            return Double.compare(x, other.x) == 0 && Double.compare(y, other.y) == 0;
         } 
         else {
             return false;
         }
     }
     
+    @Override
+    public int hashCode() {
+        return 31 * Double.hashCode(x) + Double.hashCode(y);
+    }
+
     @Override
     public String toString() {
         return  String.format("Coord(%.3f,%.3f)", x, y);

@@ -1,8 +1,8 @@
 package com.apporiented.algorithm.clustering;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class DistanceMapTest {
     DistanceMap map = new DistanceMap();

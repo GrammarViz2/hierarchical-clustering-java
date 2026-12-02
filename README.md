@@ -1,9 +1,26 @@
 hierarchical-clustering-java
 ============================
 
-Implementation of an agglomerative hierarchical clustering algorithm in Java. Different linkage approaches are supported:
-* Single Linkage
-* Complete Linkage
+[![Java CI with Maven](https://github.com/GrammarViz2/hierarchical-clustering-java/actions/workflows/maven.yml/badge.svg)](https://github.com/GrammarViz2/hierarchical-clustering-java/actions/workflows/maven.yml)
+
+Implementation of an agglomerative hierarchical clustering algorithm in Java, with a Swing dendrogram component. Supported linkage strategies:
+* Single linkage (`SingleLinkageStrategy`)
+* Complete linkage (`CompleteLinkageStrategy`)
+* Average linkage (`AverageLinkageStrategy`)
+* Weighted linkage (`WeightedLinkageStrategy`)
+
+This is a maintained fork of [lbehnke/hierarchical-clustering-java](https://github.com/lbehnke/hierarchical-clustering-java) (last release `com.apporiented:hierarchical-clustering:1.2.0`, 2021), used by [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src). Version 2.x requires Java 21 and has no runtime dependencies.
+
+Installation
+------------
+
+    <dependency>
+      <groupId>net.seninp</groupId>
+      <artifactId>hierarchical-clustering</artifactId>
+      <version>2.0.0</version>
+    </dependency>
+
+**Migrating from `com.apporiented:hierarchical-clustering`**: change only the dependency coordinates. The Java packages (`com.apporiented.algorithm.clustering`) and API are unchanged.
 
 What you put in
 ---------------
@@ -30,7 +47,7 @@ Alternatively, you can pass a [pdist](http://www.mathworks.com/help/stats/pdist.
 				{1, 9, 7, 11 ,14 ,4 ,3 ,8 ,10 ,9 ,2 ,8 ,6 ,13 ,10}
 		};
     ClusteringAlgorithm alg = new PDistClusteringAlgorithm();
-    Cluster cluster = alg.performClustering(pdist, names, new MinimumLinkageStrategy());
+    Cluster cluster = alg.performClustering(pdist, names, new SingleLinkageStrategy());
 
 What you get out
 ----------------
@@ -43,7 +60,7 @@ You may want to visualize the result using the Swing component *DendrogramPanel*
 
 When embedded into a JFrame the dendrogram panel should display this:
 
-![Screenshot](https://raw.github.com/lbehnke/hierarchical-clustering-java/master/etc/screenshot2.png "Minimum linkage")
+![Screenshot](etc/screenshot2.png "Single linkage")
 
 License
 -------
@@ -53,3 +70,20 @@ You may obtain a copy of the License at (http://www.apache.org/licenses/LICENSE-
 Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, 
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
 See the License for the specific language governing permissions and limitations under the License.
+
+Building
+--------
+
+    mvn verify
+
+Releases go to Maven Central through the Sonatype Central Portal: `mvn -P release deploy -DperformRelease=true` (signs with GPG, uploads and validates; the final Publish is a manual step in the Portal).
+
+Changes
+-------
+
+**2.0.0**: first release as `net.seninp:hierarchical-clustering`.
+- Includes upstream changes merged after the 1.2.0 release that were never published: clustering performance work (#29), cluster naming (#28), and leaf-name fixes (#35).
+- Java 21 (`--release 21`), current Maven plugins, JUnit 5; no runtime dependencies (commons-io test dependency dropped).
+- `VCoord`: added `hashCode()` consistent with `equals()`; fields are now `final`.
+- `Automatic-Module-Name: com.apporiented.algorithm.clustering`.
+- GitHub Actions CI replaces Azure Pipelines.

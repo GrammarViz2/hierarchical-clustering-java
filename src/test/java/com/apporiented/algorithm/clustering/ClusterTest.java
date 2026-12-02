@@ -16,16 +16,16 @@
 
 package com.apporiented.algorithm.clustering;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class ClusterTest {
 
     private Cluster cluster;
     
-    @Before
+    @BeforeEach
     public void setup() {
         ClusteringAlgorithm alg = new DefaultClusteringAlgorithm();
         cluster = alg.performClustering(SampleClusterData.DISTANCES, SampleClusterData.NAMES,

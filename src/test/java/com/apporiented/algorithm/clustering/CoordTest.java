@@ -1,6 +1,7 @@
 package com.apporiented.algorithm.clustering;
 
 import com.apporiented.algorithm.clustering.visualization.DendrogramPanel;
+import org.junit.jupiter.api.Test;
 
 import javax.swing.*;
 import java.awt.*;
@@ -9,6 +10,9 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * @author Lars Behnke <lars.behnke@bruker.com>
@@ -37,6 +41,16 @@ public class CoordTest {
     }
 
 
+    @Test
+    void clustersAllSampleCoordinates() throws IOException {
+        int n = readCoordinates().size();
+        assertTrue(n > 1, "sample data should have coordinates");
+        Cluster root = importCluster();
+        assertEquals(n, root.countLeafs());
+        assertTrue(root.getDistanceValue() > 0);
+    }
+
+    /** Manual visual check: shows the dendrogram of the sample data in a window. */
     public static void main(String[] args) throws Exception {
         JFrame frame = new JFrame();
         frame.setSize(1024, 768);

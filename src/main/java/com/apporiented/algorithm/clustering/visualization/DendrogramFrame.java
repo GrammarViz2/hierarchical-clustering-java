@@ -8,6 +8,8 @@ import java.awt.*;
 
 public class DendrogramFrame extends JFrame {
 
+    private static final long serialVersionUID = 1L;
+
     public DendrogramFrame(Cluster cluster) {
         setSize(500, 400);
         setLocation(100, 200);

@@ -16,8 +16,8 @@
 
 package com.apporiented.algorithm.clustering;
 
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 public class WeightedClusteringAlgorithmTest {
 	public static final double[][] DISTANCES = new double[][] { // A--B-C--D
@@ -30,8 +30,8 @@ public class WeightedClusteringAlgorithmTest {
 	public void testClusteringAvgLink() {
 		ClusteringAlgorithm alg = new DefaultClusteringAlgorithm();
 		Cluster ca = alg.performWeightedClustering(DISTANCES, NAMES, WEIGHTSA, new WeightedLinkageStrategy());
-		Assert.assertEquals("D", ca.getChildren().get(0).getName());
+		Assertions.assertEquals("D", ca.getChildren().get(0).getName());
 		Cluster cd = alg.performWeightedClustering(DISTANCES, NAMES, WEIGHTSD, new WeightedLinkageStrategy());
-		Assert.assertEquals("A", cd.getChildren().get(0).getName());
+		Assertions.assertEquals("A", cd.getChildren().get(0).getName());
 	}
 }
