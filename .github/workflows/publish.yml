@@ -1,0 +1,41 @@
+# Publish the released version to GitHub Packages (the repo's "Packages" sidebar).
+# Maven Central is published manually via the Sonatype Central Portal
+# (mvn -P release deploy + Portal API), not from CI.
+# Runs on every published release; re-run for an existing tag with
+# "Run workflow" (workflow_dispatch) and the tag name.
+name: Publish package to GitHub Packages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (must already exist)"
+        required: true
+
+# Read-only by default; the publish job raises packages: write for itself.
+permissions:
+  contents: read
+
+jobs:
+  publish_github:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Set up Java 21 for publishing to GitHub Packages
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          server-id: github
+          cache: maven
+      - name: Publish to GitHub Packages
+        run: mvn --batch-mode deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
