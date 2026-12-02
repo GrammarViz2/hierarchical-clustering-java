@@ -2,14 +2,13 @@ hierarchical-clustering-java
 ============================
 
 Implementation of an agglomerative hierarchical clustering algorithm in Java. Different linkage approaches are supported:
-* Average Linkage
 * Single Linkage
 * Complete Linkage
 
 What you put in
 ---------------
 
-Pass an distance matrix and a cluster name array along with a linkage strategy to the clustering algorithm:
+Pass a distance matrix and a cluster name array along with a linkage strategy to the clustering algorithm:
 
     String[] names = new String[] { "O1", "O2", "O3", "O4", "O5", "O6" };
     double[][] distances = new double[][] { 
@@ -31,12 +30,12 @@ Alternatively, you can pass a [pdist](http://www.mathworks.com/help/stats/pdist.
 				{1, 9, 7, 11 ,14 ,4 ,3 ,8 ,10 ,9 ,2 ,8 ,6 ,13 ,10}
 		};
     ClusteringAlgorithm alg = new PDistClusteringAlgorithm();
-    Cluster cluster = alg.performClustering(pdist, names, new AverageLinkageStrategy());
+    Cluster cluster = alg.performClustering(pdist, names, new MinimumLinkageStrategy());
 
 What you get out
 ----------------
 
-The algorithm creates a *Cluster* instance representing an hierachy of clusters based on their distances.
+The algorithm creates a *Cluster* instance representing an hierachy of cluster nodes based on their distances.
 You may want to visualize the result using the Swing component *DendrogramPanel*:
 
     DendrogramPanel dp = new DendrogramPanel();
@@ -44,17 +43,7 @@ You may want to visualize the result using the Swing component *DendrogramPanel*
 
 When embedded into a JFrame the dendrogram panel should display this:
 
-![Screenshot](https://raw.github.com/lbehnke/hierarchical-clustering-java/master/etc/screenshot1.png "Average linkage")
-
-Same data but different linkage strategy (MinimumLinkageStrategy) result in a slightly different diagram:
-
 ![Screenshot](https://raw.github.com/lbehnke/hierarchical-clustering-java/master/etc/screenshot2.png "Minimum linkage")
-
-Wikipedia references
---------------------
-* [Average linkage clustering](http://en.wikipedia.org/wiki/UPGMA "Average linkage clustering")
-* [Single linkage clustering](http://en.wikipedia.org/wiki/Single-linkage_clustering "Single linkage clustering")
-* [Complete linkage clustering](http://en.wikipedia.org/wiki/Complete_linkage_clustering "Complete linkage clustering")
 
 License
 -------
