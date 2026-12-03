@@ -9,7 +9,7 @@ component. It supports single (`SingleLinkageStrategy`), complete
 (`CompleteLinkageStrategy`), average (`AverageLinkageStrategy`), and weighted
 (`WeightedLinkageStrategy`) linkage. This is a maintained fork of
 [lbehnke/hierarchical-clustering-java](https://github.com/lbehnke/hierarchical-clustering-java),
-whose last release was `com.apporiented:hierarchical-clustering:1.2.0` (2021). Version 2.x
+whose last release was `com.apporiented:hierarchical-clustering:1.2.0` (2018). Version 2.x
 requires Java 21 and has no runtime dependencies. Released under the Apache License 2.0.
 
 **Used by:** [GI](https://github.com/jMotif/GI) (`net.seninp:jmotif-gi`) · [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src)
@@ -110,7 +110,7 @@ and validates them; the final Publish is a manual step in the Portal.
 
 ## What's new
 
-**2.0.0** — first release as `net.seninp:hierarchical-clustering`:
+**2.0.0** (2026-12-02), the first release as `net.seninp:hierarchical-clustering`:
 
 - Includes upstream changes merged after the 1.2.0 release that were never published:
   clustering performance work ([upstream #29](https://github.com/lbehnke/hierarchical-clustering-java/pull/29)),
