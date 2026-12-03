@@ -2,6 +2,8 @@ hierarchical-clustering-java
 ============================
 
 [![Java CI with Maven](https://github.com/GrammarViz2/hierarchical-clustering-java/actions/workflows/maven.yml/badge.svg)](https://github.com/GrammarViz2/hierarchical-clustering-java/actions/workflows/maven.yml)
+[![Maven Central](https://img.shields.io/maven-central/v/net.seninp/hierarchical-clustering)](https://central.sonatype.com/artifact/net.seninp/hierarchical-clustering)
+[![License](https://img.shields.io/github/license/GrammarViz2/hierarchical-clustering-java)](LICENSE)
 
 Implementation of an agglomerative hierarchical clustering algorithm in Java, with a Swing dendrogram component. Supported linkage strategies:
 * Single linkage (`SingleLinkageStrategy`)
@@ -14,11 +16,17 @@ This is a maintained fork of [lbehnke/hierarchical-clustering-java](https://gith
 Installation
 ------------
 
-    <dependency>
-      <groupId>net.seninp</groupId>
-      <artifactId>hierarchical-clustering</artifactId>
-      <version>2.0.0</version>
-    </dependency>
+From Maven Central (also on [GitHub Packages](https://github.com/GrammarViz2/hierarchical-clustering-java/packages)):
+
+```xml
+<dependency>
+  <groupId>net.seninp</groupId>
+  <artifactId>hierarchical-clustering</artifactId>
+  <version>2.0.0</version>
+</dependency>
+```
+
+Gradle: `implementation("net.seninp:hierarchical-clustering:2.0.0")`
 
 **Migrating from `com.apporiented:hierarchical-clustering`**: change only the dependency coordinates. The Java packages (`com.apporiented.algorithm.clustering`) and API are unchanged.
 
