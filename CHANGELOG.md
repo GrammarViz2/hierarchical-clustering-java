@@ -20,20 +20,27 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
     without complaint;
   - a NaN, infinite or negative distance: 2.0.0 built a tree from it; with negative distances
     `DendrogramPanel` then rejects the tree;
-  - in `performWeightedClustering`, a null weights array (2.0.0: `NullPointerException`) or a
-    weight that is zero, negative, NaN or infinite (2.0.0 accepted it). With
-    `WeightedLinkageStrategy`, merging two zero-weight clusters gave a 0/0 = NaN height;
+  - in `DefaultClusteringAlgorithm.performWeightedClustering`, a null weights array (2.0.0:
+    `NullPointerException`) or a weight that is zero, negative, NaN or infinite (2.0.0 accepted
+    it). With `WeightedLinkageStrategy`, merging two zero-weight clusters gave a 0/0 = NaN
+    height. `PDistClusteringAlgorithm.performWeightedClustering` still ignores its weights and
+    does not check them (HC-9);
   - in `performFlatClustering`, a null threshold (2.0.0: `NullPointerException`) or a NaN one
     (2.0.0 returned every item as its own cluster).
 
   `DefaultClusteringAlgorithm` reads only the upper triangle, `distances[i][j]` for `i < j`,
   as it always has; the diagonal and the lower triangle are neither read nor checked, so an
   upper triangle alone still works and the matrix need not be symmetric. GrammarViz and GI
-  fill the whole square matrix, with zeros on the diagonal, and their distances are finite
-  and non-negative; a replay of their call pattern with only the upper triangle filled gives
+  fill the whole square matrix, with zeros on the diagonal, and for finite input series their
+  distances are finite and non-negative; a replay of their call pattern with only the upper triangle filled gives
   byte-identical trees (3,000 trees). Trees for valid input do not change. Input that 2.0.0
   accepted and that now fails: NaN, infinite or negative distances, rows longer than the
   matrix, zero, negative, NaN or infinite weights, and a NaN threshold.
+- A time series that contains NaN or infinite values can give NaN or infinite distances, and
+  clustering then throws `IllegalArgumentException`; 2.0.0 built a meaningless tree from them.
+  Callers that let such values into their series should filter them first. For example,
+  jmotif-sax's `TSProcessor.readFileColumn` reads "NaN", and any value it cannot parse, as NaN;
+  GrammarViz's GUI loader rejects "NaN".
 
 ### Fixed
 
@@ -45,8 +52,9 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   1.2.0): the first child got this node's height and the second this node's weight (its leaf
   count or summed weights), so only a first child that was a leaf got the right length. Each
   child's branch length is now this node's height minus the child's height. Leaf names that
-  contain a blank or one of `( ) [ ] ' : ; ,` or `_` are now single-quoted, with `'` doubled,
-  as the Newick format requires; 2.0.0 wrote them as they were, which broke the output. A node
+  contain whitespace (including the no-break space) or one of `( ) [ ] ' : ; ,` or `_` are now
+  single-quoted, with `'` doubled, as the Newick format requires, and an empty name is written
+  as `''`; 2.0.0 wrote names as they were, which broke the output. A node
   with more than two children now gets a comma between every pair of children. The output now
   ends with `;`, as a Newick tree must; called on an inner node, it gives that subtree as a
   complete tree. For the README's single-linkage tree, 2.0.0 wrote
@@ -56,7 +64,6 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   heights; all 2,000 now match.
 - `DendrogramPanel.setModel(null)` threw `NullPointerException` (HC-11). It now clears the
   panel, which paints "No data" again.
-
 - `performFlatClustering` merged clusters whose distance was above the threshold, for every
   linkage, in both `DefaultClusteringAlgorithm` and `PDistClusteringAlgorithm` (HC-1).
   Since 2.0.0, `DistanceMap.remove` only flags a pair as removed, but `minDist()` still
@@ -113,5 +120,6 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   WPGMA and UPGMA linkage, on the README matrix and on 10 random points: full trees from
   `DefaultClusteringAlgorithm`, `PDistClusteringAlgorithm` and `performWeightedClustering`
   with unit weights, and flat clusterings from both algorithms at every threshold between two
-  merge heights (HC-12). Before, the tests asserted no tree shape and, except for the README
-  matrix's WPGMA and UPGMA heights, no height.
+  merge heights (HC-12). Before, no test compared trees with an independent implementation:
+  `NaiveReferenceTest` checks leaf sets and heights, but against the library's own update
+  rules.

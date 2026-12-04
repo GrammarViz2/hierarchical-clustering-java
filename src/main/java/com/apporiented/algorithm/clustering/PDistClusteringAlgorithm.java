@@ -24,7 +24,8 @@ import java.util.List;
  * order of MATLAB's pdist and scipy's squareform. Each method throws
  * {@link IllegalArgumentException} for a null or empty matrix, a row of the wrong length, a null
  * or empty name array, a null name, a missing linkage strategy, or a NaN, infinite or negative
- * distance.
+ * distance. Only the first row is read and checked; further rows are ignored.
+ * {@link #performWeightedClustering} ignores the weights and does not check them (HC-9).
  */
 public class PDistClusteringAlgorithm implements ClusteringAlgorithm {
 

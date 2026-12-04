@@ -200,9 +200,10 @@ public class Cluster
     /**
      * Writes this subtree as a Newick tree, ending with ';'. A child's branch
      * length is this node's height ({@link #getDistanceValue()}) minus the child's height; this
-     * node gets none. Inner nodes are unlabelled. A leaf name that contains a blank or one of
-     * {@code ( ) [ ] ' : ; , _} is put in single quotes, with each ' doubled, as the Newick
-     * format requires. {@code indent} spaces go inside each pair of parentheses and around each
+     * node gets none. Inner nodes are unlabelled. A leaf name that contains whitespace
+     * (including the no-break space) or one of {@code ( ) [ ] ' : ; , _} is put in single
+     * quotes, with each ' doubled, as the Newick format requires; an empty name is written as
+     * {@code ''}. {@code indent} spaces go inside each pair of parentheses and around each
      * leaf name.
      */
     public String toNewickString(int indent)
@@ -237,10 +238,15 @@ public class Cluster
         {
             return "";
         }
+        if (name.isEmpty())
+        {
+            return "''";
+        }
         for (int i = 0; i < name.length(); i++)
         {
             char ch = name.charAt(i);
-            if (Character.isWhitespace(ch) || "()[]':;,_".indexOf(ch) >= 0)
+            // isSpaceChar adds the no-break spaces, which isWhitespace leaves out
+            if (Character.isWhitespace(ch) || Character.isSpaceChar(ch) || "()[]':;,_".indexOf(ch) >= 0)
             {
                 return "'" + name.replace("'", "''") + "'";
             }

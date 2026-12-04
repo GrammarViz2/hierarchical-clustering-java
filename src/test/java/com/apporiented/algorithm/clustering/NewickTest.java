@@ -183,7 +183,8 @@ public class NewickTest {
 
     @Test
     public void namesAreQuotedWhereNeeded() {
-        String[] names = {"plain", "two words", "f(x)", "a:b", "c,d", "it's", "snake_case", "semi;colon", "[x]"};
+        String[] names = {"plain", "two words", "f(x)", "a:b", "c,d", "it's", "snake_case", "semi;colon", "[x]",
+                "tab\there", "new\nline", "no\u00a0break", ""};
         int n = names.length;
         double[][] d = new double[n][n];
         for (int i = 0; i < n; i++)
@@ -194,8 +195,21 @@ public class NewickTest {
         assertTrue(newick.contains("plain:"), newick);
         assertTrue(newick.contains("'it''s'"), newick);
         assertTrue(newick.contains("'snake_case'"), newick);
+        assertTrue(newick.contains("'tab\there'"), newick);
+        assertTrue(newick.contains("'new\nline'"), newick);
+        assertTrue(newick.contains("'no\u00a0break'"), newick);
+        assertTrue(newick.contains("('':") || newick.contains(",'':"), "empty name not written as '': " + newick);
         assertRoundTrip(root, 0);
         assertRoundTrip(root, 1);
+    }
+
+    /** Every pair of children is separated by a comma; 2.0.0 put one only after the first child. */
+    @Test
+    public void threeChildrenGetTwoCommas() {
+        Cluster root = new Cluster("r");
+        root.setDistance(new Distance(1.0));
+        for (String name : new String[]{"A", "B", "C"}) root.addChild(new Cluster(name));
+        assertEquals("(A:1.0,B:1.0,C:1.0);", root.toNewickString(0));
     }
 
     @Test
