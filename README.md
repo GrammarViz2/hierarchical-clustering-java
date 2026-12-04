@@ -59,6 +59,9 @@ To pass the same distances as a one-row condensed matrix, in the layout of MATLA
 [pdist](https://www.mathworks.com/help/stats/pdist.html), use `PDistClusteringAlgorithm`:
 
 ```java
+import com.apporiented.algorithm.clustering.*;
+
+String[] names = new String[] { "O1", "O2", "O3", "O4", "O5", "O6" };
 double[][] pdist = new double[][] {
     { 1, 9, 7, 11, 14, 4, 3, 8, 10, 9, 2, 8, 6, 13, 10 }
 };
@@ -69,7 +72,7 @@ Cluster cluster = alg.performClustering(pdist, names, new SingleLinkageStrategy(
 ### The result
 
 `performClustering` returns the root `Cluster` of the hierarchy. `cluster.toConsole(0)`
-prints the tree; for the single-linkage example above:
+prints the tree; for the single-linkage `PDistClusteringAlgorithm` example above, it prints:
 
 ```
 clstr#5  distance: distance : 8.00, weight : 6.00
@@ -88,7 +91,15 @@ clstr#5  distance: distance : 8.00, weight : 6.00
 To draw the dendrogram, give the cluster to the Swing component `DendrogramPanel`:
 
 ```java
+import com.apporiented.algorithm.clustering.*;
 import com.apporiented.algorithm.clustering.visualization.DendrogramPanel;
+
+String[] names = new String[] { "O1", "O2", "O3", "O4", "O5", "O6" };
+double[][] pdist = new double[][] {
+    { 1, 9, 7, 11, 14, 4, 3, 8, 10, 9, 2, 8, 6, 13, 10 }
+};
+Cluster cluster = new PDistClusteringAlgorithm().performClustering(pdist, names,
+    new SingleLinkageStrategy());
 
 DendrogramPanel dp = new DendrogramPanel();
 dp.setModel(cluster);
