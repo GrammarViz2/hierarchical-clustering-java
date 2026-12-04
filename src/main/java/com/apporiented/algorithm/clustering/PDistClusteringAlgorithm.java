@@ -29,6 +29,9 @@ public class PDistClusteringAlgorithm implements ClusteringAlgorithm {
         if (distances == null || distances.length == 0) {
             throw new IllegalArgumentException("Invalid distance matrix");
         }
+        if (clusterNames.length == 0) {
+            throw new IllegalArgumentException("No items to cluster");
+        }
         if (distances[0].length != clusterNames.length
                 * (clusterNames.length - 1) / 2) {
             throw new IllegalArgumentException("Invalid cluster name array");
@@ -57,6 +60,9 @@ public class PDistClusteringAlgorithm implements ClusteringAlgorithm {
         /* Argument checks */
         if (distances == null || distances.length == 0) {
             throw new IllegalArgumentException("Invalid distance matrix");
+        }
+        if (clusterNames.length == 0) {
+            throw new IllegalArgumentException("No items to cluster");
         }
         if (distances[0].length != clusterNames.length
                 * (clusterNames.length - 1) / 2) {

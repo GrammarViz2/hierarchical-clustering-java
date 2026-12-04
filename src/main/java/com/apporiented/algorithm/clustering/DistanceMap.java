@@ -41,14 +41,16 @@ public class DistanceMap {
     public List<ClusterPair> list() {
         List<ClusterPair> l = new ArrayList<ClusterPair>(data.size());
         for (Item clusterPair : data) {
-            l.add(clusterPair.pair);
+            if (!clusterPair.removed) {
+                l.add(clusterPair.pair);
+            }
         }
         return l;
     }
 
     public ClusterPair findByCodePair(Cluster c1, Cluster c2) {
-        String inCode = hashCodePair(c1, c2);
-        return pairHash.get(inCode).pair;
+        Item item = pairHash.get(hashCodePair(c1, c2));
+        return item == null ? null : item.pair;
     }
 
     public ClusterPair removeFirst() {
@@ -90,12 +92,18 @@ public class DistanceMap {
     }
 
     /**
-     * Peak into the minimum distance
-     * @return
+     * Peek at the minimum distance among the pairs that have not been removed.
+     * @return the minimum distance, or null if no pair is left
      */
     public Double minDist()
     {
+        // remove() only flags items (lazy deletion), so drop flagged items from the head first,
+        // as removeFirst() does; otherwise the distance of a removed pair is returned.
         Item peek = data.peek();
+        while (peek != null && peek.removed) {
+            data.poll();
+            peek = data.peek();
+        }
         if (peek != null)
             return peek.pair.getLinkageDistance();
         else
@@ -124,6 +132,12 @@ public class DistanceMap {
 
     @Override
     public String toString() {
-        return data.toString();
+        List<Item> live = new ArrayList<Item>(pairHash.size());
+        for (Item item : data) {
+            if (!item.removed) {
+                live.add(item);
+            }
+        }
+        return live.toString();
     }
 }

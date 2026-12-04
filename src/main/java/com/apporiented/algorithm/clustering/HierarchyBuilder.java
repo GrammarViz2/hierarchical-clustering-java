@@ -40,7 +40,8 @@ public class HierarchyBuilder {
     }
 
     /**
-     * Returns Flattened clusters, i.e. clusters that are at least apart by a given threshold
+     * Returns flattened clusters: agglomerates while the smallest linkage distance is
+     * less than or equal to the threshold
      * @param linkageStrategy
      * @param threshold
      * @return flat list of clusters

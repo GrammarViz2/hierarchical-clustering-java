@@ -53,4 +53,21 @@ public class DistanceMapTest {
         ClusterPair removeFirst = this.map.removeFirst();
         assertNull(removeFirst);  //removeFirst should now skip the ab
     }
+
+    /** HC-27: a removed pair must not show in list(), toString(), minDist() or findByCodePair(). */
+    @Test
+    public void testRemovedPairIsInvisible() throws Exception {
+        this.map.add(ab);
+        this.map.add(bc);
+        this.map.add(ca);
+
+        assertTrue(this.map.remove(ab));
+        assertEquals(2, this.map.list().size());
+        assertFalse(this.map.list().contains(ab));
+        assertFalse(this.map.toString().contains("a~~~b"), this.map.toString());
+        assertEquals(2.0, this.map.minDist());
+        assertNull(this.map.findByCodePair(new Cluster("a"), new Cluster("b")));
+        assertSame(bc, this.map.findByCodePair(new Cluster("c"), new Cluster("b")));
+        assertEquals(bc, this.map.removeFirst());
+    }
 }
