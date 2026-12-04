@@ -22,6 +22,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Rectangle2D;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.*;
 
@@ -169,6 +171,33 @@ public class DendrogramPanel extends JPanel {
         }
     }
 
+    /**
+     * Ticks closer than 1 px apart cannot be told apart, so only every n-th one is drawn;
+     * this bounds the tick count by the scale's pixel width, not by height / interval.
+     * @return n, at least 1
+     */
+    static double tickStride(double xDisplayInterval) {
+        return xDisplayInterval > 0 && xDisplayInterval < 1 ? Math.ceil(1 / xDisplayInterval) : 1;
+    }
+
+    /**
+     * Scale tick x positions from xStart leftwards, down to xOrigin. Each tick is measured from
+     * xStart, because truncating at every step drifts and stalls at x <= 0. A zero or NaN
+     * interval (all heights 0) gives only the tick at xStart.
+     */
+    static List<Integer> tickPositions(int xStart, int xOrigin, double xDisplayInterval) {
+        List<Integer> ticks = new ArrayList<Integer>();
+        int xTick = xStart;
+        for (int tick = 1; xTick >= xOrigin; tick++) {
+            ticks.add(xTick);
+            if (!(xDisplayInterval > 0)) {
+                break;
+            }
+            xTick = (int) (xStart - tick * xDisplayInterval);
+        }
+        return ticks;
+    }
+
     private void updateModelMetrics() {
         double minX = component.getRectMinX();
         double maxX = component.getRectMaxX();
@@ -266,24 +295,18 @@ public class DendrogramPanel extends JPanel {
                     xModelInterval = scaleValueInterval;
                 }
 
-                int xStart = xDisplayOrigin + wDisplay;
-                int xTick = xStart;
                 y1 = yDisplayOrigin - scalePadding;
                 y2 = yDisplayOrigin - scalePadding - scaleTickLength;
-                double distanceValue = 0;
-                double xDisplayInterval = xModelInterval * xFactor;
-                for (int tick = 1; xTick >= xDisplayOrigin; tick++) {
+                double stride = tickStride(xModelInterval * xFactor);
+                xModelInterval *= stride;
+                List<Integer> ticks = tickPositions(xDisplayOrigin + wDisplay, xDisplayOrigin, xModelInterval * xFactor);
+                for (int tick = 0; tick < ticks.size(); tick++) {
+                    int xTick = ticks.get(tick);
                     g2.drawLine(xTick, y1, xTick, y2);
 
-                    String distanceValueStr = String.format("%." + scaleValueDecimals + "f", distanceValue);
+                    String distanceValueStr = String.format("%." + scaleValueDecimals + "f", tick * xModelInterval);
                     Rectangle2D rect = g2.getFontMetrics().getStringBounds(distanceValueStr, g2);
                     g2.drawString(distanceValueStr, (int) (xTick - (rect.getWidth() / 2)), y2 - scaleTickLabelPadding);
-                    if (!(xDisplayInterval > 0)) {
-                        break;  // a zero or NaN interval (all heights 0) never moves the tick
-                    }
-                    // measured from xStart: truncating at every step drifts, and stalls at x <= 0
-                    xTick = (int) (xStart - tick * xDisplayInterval);
-                    distanceValue = tick * xModelInterval;
                 }
 
             }

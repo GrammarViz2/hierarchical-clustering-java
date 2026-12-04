@@ -18,7 +18,6 @@ package com.apporiented.algorithm.clustering;
 
 import java.util.Collection;
 
-// TODO Not working correctly, fix
 /**
  * Computes WPGMA, the plain mean of the distances to the two merged clusters; scipy calls
  * this method "weighted" and R's hclust "mcquitty", so this class name is swapped relative to both.

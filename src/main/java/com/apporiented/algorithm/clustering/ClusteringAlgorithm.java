@@ -27,6 +27,10 @@ public interface ClusteringAlgorithm
     public Cluster performWeightedClustering(double[][] distances, String[] clusterNames,
                                              double[] weights, LinkageStrategy linkageStrategy);
 
+    /**
+     * Agglomerates while the smallest linkage distance is less than or equal to the threshold
+     * ({@code <=}, as scipy's fcluster with criterion "distance"), and returns the clusters left.
+     */
     public List<Cluster> performFlatClustering(double[][] distances,
                                                String[] clusterNames, LinkageStrategy linkageStrategy, Double threshold);
 }

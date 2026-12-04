@@ -193,4 +193,55 @@ public class NaiveReferenceTest {
         // complete: C is at max(3,4) = 4 from {A,B}
         assertEquals(Set.of("[A, B, C]", "[D]"), flat(d, names, Linkage.COMPLETE, 5));
     }
+
+    /** flatAgg merges at a height equal to the threshold ({@code <=}, as 1.2.0 and scipy fcluster). */
+    @ParameterizedTest
+    @EnumSource(Linkage.class)
+    public void thresholdEqualToMergeHeightMerges(Linkage link) {
+        double[][] d = {{0, 1, 2}, {1, 0, 3}, {2, 3, 0}};
+        String[] names = {"A", "B", "C"};
+        // A and B merge at 1; C joins at min 2, max 3, or the mean 2.5
+        double second = link == Linkage.SINGLE ? 2 : link == Linkage.COMPLETE ? 3 : 2.5;
+        Object[][] cases = {
+                {Math.nextDown(1.0), Set.of("[A]", "[B]", "[C]")},
+                {1.0, Set.of("[A, B]", "[C]")},
+                {Math.nextDown(second), Set.of("[A, B]", "[C]")},
+                {second, Set.of("[A, B, C]")}};
+        for (Object[] c : cases) {
+            double t = (Double) c[0];
+            Set<String> pdist = new HashSet<>();
+            for (Cluster cl : new PDistClusteringAlgorithm().performFlatClustering(condensed(d), names, link.strategy(), t))
+                pdist.add(key(cl.getLeafNames()));
+            assertEquals(c[1], flat(d, names, link, t), link + " Default t=" + t);
+            assertEquals(c[1], pdist, link + " PDist t=" + t);
+        }
+    }
+
+    private static List<Double> mergeHeights(LinkageStrategy strategy) {
+        Map<String, Double> merges = new HashMap<>();
+        collectMerges(new DefaultClusteringAlgorithm().performClustering(
+                SampleClusterData.DISTANCES, SampleClusterData.NAMES, strategy), merges);
+        List<Double> heights = new ArrayList<>(merges.values());
+        Collections.sort(heights);
+        return heights;
+    }
+
+    /**
+     * Golden heights for the README matrix, from scipy 1.18.1 linkage: method "weighted"
+     * (WPGMA) for AverageLinkageStrategy, "average" (UPGMA) for WeightedLinkageStrategy.
+     * Pins what the two classes' Javadoc says they compute (HC-3).
+     */
+    @Test
+    public void readmeMatrixGoldenHeights() {
+        List<Double> wpgma = mergeHeights(new AverageLinkageStrategy());
+        List<Double> upgma = mergeHeights(new WeightedLinkageStrategy());
+        double[] expectedWpgma = {1, 2, 5, 7.75, 10.75};
+        double[] expectedUpgma = {1, 2, 5, 47.0 / 6, 11.0};
+        assertEquals(5, wpgma.size());
+        assertEquals(5, upgma.size());
+        for (int i = 0; i < 5; i++) {
+            assertEquals(expectedWpgma[i], wpgma.get(i), EPS, "AverageLinkageStrategy merge " + i);
+            assertEquals(expectedUpgma[i], upgma.get(i), EPS, "WeightedLinkageStrategy merge " + i);
+        }
+    }
 }
