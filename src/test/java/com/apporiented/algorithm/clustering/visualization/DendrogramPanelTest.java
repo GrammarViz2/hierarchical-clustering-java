@@ -115,18 +115,45 @@ public class DendrogramPanelTest {
         }
     }
 
-    /** HC-26: negative heights used to hang paint() in the scale loop; they are now rejected. */
+    /**
+     * HC-26: negative heights used to hang paint() in the scale loop; they are now rejected.
+     * The clustering algorithms reject negative distances (HC-6), so the trees are edited by hand.
+     */
     @Test
     public void testNegativeHeightsAreRejected() {
-        double[][] negative = {{0, -1, -2}, {-1, 0, -3}, {-2, -3, 0}};
-        double[][] zeroMixed = {{0, 0, 0}, {0, 0, -1}, {0, -1, 0}};
-        for (double[][] d : new double[][][]{negative, zeroMixed}) {
+        Cluster negativeRoot = tree(new double[][]{{0, 1, 2}, {1, 0, 3}, {2, 3, 0}});
+        negativeRoot.getDistance().setDistance(-2.0);
+        Cluster negativeInner = tree(new double[3][3]);
+        Cluster inner = negativeInner.getChildren().get(0).isLeaf()
+                ? negativeInner.getChildren().get(1) : negativeInner.getChildren().get(0);
+        inner.getDistance().setDistance(-1.0);
+        for (Cluster t : new Cluster[]{negativeRoot, negativeInner}) {
             DendrogramPanel panel = new DendrogramPanel();
             assertTimeoutPreemptively(LIMIT, () -> assertThrows(IllegalArgumentException.class, () -> {
-                panel.setModel(tree(d));
+                panel.setModel(t);
                 paint(panel);
             }));
         }
+    }
+
+    /** HC-11: setModel(null) threw NullPointerException; it now clears the panel back to "No data". */
+    @Test
+    public void testSetModelNullClearsPanel() {
+        BufferedImage empty = render(new DendrogramPanel());
+        DendrogramPanel panel = new DendrogramPanel();
+        panel.setModel(readmeTree());
+        BufferedImage drawn = render(panel);
+        assertDoesNotThrow(() -> panel.setModel(null));
+        assertNull(panel.getModel());
+        BufferedImage cleared = render(panel);
+        boolean drawnDiffers = false, clearedDiffers = false;
+        for (int x = 0; x < 400; x++)
+            for (int y = 0; y < 300; y++) {
+                drawnDiffers |= drawn.getRGB(x, y) != empty.getRGB(x, y);
+                clearedDiffers |= cleared.getRGB(x, y) != empty.getRGB(x, y);
+            }
+        assertTrue(drawnDiffers, "the tree draws nothing");
+        assertFalse(clearedDiffers, "a cleared panel differs from a panel that never had a model");
     }
 
     /** HC-26: an all-zero tree gives a NaN tick interval, which used to hang when borderLeft is 0. */

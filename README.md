@@ -7,7 +7,10 @@
 An agglomerative hierarchical clustering algorithm in Java, with a Swing dendrogram
 component. It supports single (`SingleLinkageStrategy`), complete
 (`CompleteLinkageStrategy`), average (`AverageLinkageStrategy`), and weighted
-(`WeightedLinkageStrategy`) linkage. This is a maintained fork of
+(`WeightedLinkageStrategy`) linkage. The last two names are swapped relative to scipy and R:
+`AverageLinkageStrategy` computes WPGMA (scipy `method="weighted"`, R `"mcquitty"`), and
+`WeightedLinkageStrategy` computes UPGMA (scipy and R `"average"`). The classes keep their
+names until 3.0. This is a maintained fork of
 [lbehnke/hierarchical-clustering-java](https://github.com/lbehnke/hierarchical-clustering-java),
 whose last release was `com.apporiented:hierarchical-clustering:1.2.0` (2018). Version 2.x
 requires Java 21 and has no runtime dependencies. Released under the Apache License 2.0.
@@ -54,6 +57,11 @@ ClusteringAlgorithm alg = new DefaultClusteringAlgorithm();
 Cluster cluster = alg.performClustering(distances, names,
     new AverageLinkageStrategy());
 ```
+
+Only the upper triangle, `distances[i][j]` for `i < j`, is read; the diagonal and the lower
+triangle are ignored, so the matrix need not be symmetric. Releases after 2.0.0 (see the
+[changelog](CHANGELOG.md)) throw `IllegalArgumentException` for a NaN, infinite or negative
+distance, a row of the wrong length, or a null name.
 
 To pass the same distances as a one-row condensed matrix, in the layout of MATLAB's
 [pdist](https://www.mathworks.com/help/stats/pdist.html), use `PDistClusteringAlgorithm`:

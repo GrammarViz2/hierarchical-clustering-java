@@ -16,6 +16,10 @@
 
 package com.apporiented.algorithm.clustering;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -33,5 +37,32 @@ public class WeightedClusteringAlgorithmTest {
 		Assertions.assertEquals("D", ca.getChildren().get(0).getName());
 		Cluster cd = alg.performWeightedClustering(DISTANCES, NAMES, WEIGHTSD, new WeightedLinkageStrategy());
 		Assertions.assertEquals("A", cd.getChildren().get(0).getName());
+	}
+
+	/** The leaves below a node, found by walking the tree; sorted. */
+	private static List<String> walk(Cluster c) {
+		List<String> out = new ArrayList<>();
+		if (c.isLeaf()) out.add(c.getName());
+		for (Cluster ch : c.getChildren()) out.addAll(walk(ch));
+		Collections.sort(out);
+		return out;
+	}
+
+	private static void assertLeafNames(Cluster c) {
+		List<String> names = new ArrayList<>(c.getLeafNames());
+		Collections.sort(names);
+		Assertions.assertEquals(walk(c), names, "getLeafNames() of " + c.getName());
+		for (Cluster ch : c.getChildren()) assertLeafNames(ch);
+	}
+
+	/** HC-8: performWeightedClustering built leaves without leaf names, so getLeafNames() was empty everywhere. */
+	@Test
+	public void testLeafNames() {
+		ClusteringAlgorithm alg = new DefaultClusteringAlgorithm();
+		for (LinkageStrategy s : new LinkageStrategy[] { new WeightedLinkageStrategy(), new AverageLinkageStrategy() }) {
+			Cluster root = alg.performWeightedClustering(DISTANCES, NAMES, WEIGHTSA, s);
+			Assertions.assertEquals(4, root.getLeafNames().size());
+			assertLeafNames(root);
+		}
 	}
 }

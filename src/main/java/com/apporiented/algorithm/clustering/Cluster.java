@@ -197,38 +197,51 @@ public class Cluster
         }
     }
     
+    /**
+     * Writes this subtree in Newick format, without the terminating ';'. A child's branch
+     * length is this node's height ({@link #getDistanceValue()}) minus the child's height; this
+     * node gets none. Inner nodes are unlabelled. A leaf name that contains a blank or one of
+     * {@code ( ) [ ] ' : ; , _} is put in single quotes, with each ' doubled, as the Newick
+     * format requires. {@code indent} spaces go inside each pair of parentheses and around each
+     * leaf name.
+     */
     public String toNewickString(int indent)
     {
-        String cdtString = "";
-        if(!isLeaf()) cdtString+="(";
-
-        for (int i = 0; i < indent; i++) cdtString+=" ";
-        
-        
-        if(isLeaf()) {
-            cdtString+=getName();
-        }
-        
-        List<Cluster> children = getChildren();
-        
-        boolean firstChild = true;
-        for (Cluster child : children)
+        String pad = " ".repeat(Math.max(0, indent));
+        if (isLeaf())
         {
-            cdtString+=child.toNewickString(indent);
-            String distanceString = distance.getDistance().toString().replace(",", ".");
-            String weightString = distance.getWeight().toString().replace(",", ".");
-            if(firstChild) cdtString+=":"+distanceString+",";
-            else cdtString+=":"+weightString;
-            
-            firstChild=false;
+            return pad + newickLabel(getName()) + pad;
         }
-        
-        for (int i = 0; i < indent; i++)
-            cdtString += " ";
-        
-        if(!isLeaf()) cdtString+=")";
-        
-        return cdtString;
+        StringBuilder sb = new StringBuilder("(").append(pad);
+        boolean firstChild = true;
+        for (Cluster child : getChildren())
+        {
+            if (!firstChild)
+            {
+                sb.append(',');
+            }
+            firstChild = false;
+            sb.append(child.toNewickString(indent)).append(':')
+                    .append(getDistanceValue() - child.getDistanceValue());
+        }
+        return sb.append(pad).append(')').toString();
+    }
+
+    private static String newickLabel(String name)
+    {
+        if (name == null)
+        {
+            return "";
+        }
+        for (int i = 0; i < name.length(); i++)
+        {
+            char ch = name.charAt(i);
+            if (Character.isWhitespace(ch) || "()[]':;,_".indexOf(ch) >= 0)
+            {
+                return "'" + name.replace("'", "''") + "'";
+            }
+        }
+        return name;
     }
 
     public double getTotalDistance()
