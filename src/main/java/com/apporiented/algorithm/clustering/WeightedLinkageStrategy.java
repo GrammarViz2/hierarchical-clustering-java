@@ -18,6 +18,11 @@ package com.apporiented.algorithm.clustering;
 
 import java.util.Collection;
 
+/**
+ * Computes UPGMA, the mean of the distances to the two merged clusters weighted by their sizes
+ * (or by the weights given to performWeightedClustering); scipy and R's hclust call this method
+ * "average", so this class name is swapped relative to both.
+ */
 public class WeightedLinkageStrategy implements LinkageStrategy {
 
     @Override

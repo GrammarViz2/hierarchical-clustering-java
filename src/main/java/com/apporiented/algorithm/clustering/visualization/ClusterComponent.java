@@ -117,7 +117,7 @@ public class ClusterComponent implements Paintable {
             g.drawString(cluster.getName(), x1 + namePadding, y1 + (fontMetrics.getHeight()/2) - 2);
         }
         if (decorated && cluster.getDistance() != null && !cluster.getDistance().isNaN() && cluster.getDistance().getDistance() > 0) {
-            String s = String.format("%.2f", cluster.getDistance());
+            String s = String.format("%.2f", cluster.getDistanceValue());
             Rectangle2D rect = fontMetrics.getStringBounds(s, g);
             g.drawString(s, x1 - (int)rect.getWidth() , y1 - 2);
         }
@@ -128,7 +128,7 @@ public class ClusterComponent implements Paintable {
         g.drawLine(x1, y1, x2, y2);
         
         
-        for (ClusterComponent child : children) {
+        for (ClusterComponent child : getChildren()) {
             child.paint(g, xDisplayOffset, yDisplayOffset, xDisplayFactor, yDisplayFactor, decorated);
         }
     }

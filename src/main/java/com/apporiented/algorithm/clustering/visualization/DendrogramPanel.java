@@ -146,10 +146,27 @@ public class DendrogramPanel extends JPanel {
         return model;
     }
 
+    /**
+     * @param model the tree to draw
+     * @throws IllegalArgumentException if a node has a negative height (distance)
+     */
     public void setModel(Cluster model) {
+        if (model != null) {
+            checkHeights(model);
+        }
         this.model = model;
         component = createComponent(model);
         updateModelMetrics();
+    }
+
+    private static void checkHeights(Cluster cluster) {
+        Double height = cluster.getDistanceValue();
+        if (height != null && height < 0) {
+            throw new IllegalArgumentException("Negative height " + height + " at " + cluster.getName());
+        }
+        for (Cluster child : cluster.getChildren()) {
+            checkHeights(child);
+        }
     }
 
     private void updateModelMetrics() {
@@ -249,19 +266,24 @@ public class DendrogramPanel extends JPanel {
                     xModelInterval = scaleValueInterval;
                 }
 
-                int xTick = xDisplayOrigin + wDisplay;
+                int xStart = xDisplayOrigin + wDisplay;
+                int xTick = xStart;
                 y1 = yDisplayOrigin - scalePadding;
                 y2 = yDisplayOrigin - scalePadding - scaleTickLength;
                 double distanceValue = 0;
                 double xDisplayInterval = xModelInterval * xFactor;
-                while (xTick >= xDisplayOrigin) {
+                for (int tick = 1; xTick >= xDisplayOrigin; tick++) {
                     g2.drawLine(xTick, y1, xTick, y2);
 
                     String distanceValueStr = String.format("%." + scaleValueDecimals + "f", distanceValue);
                     Rectangle2D rect = g2.getFontMetrics().getStringBounds(distanceValueStr, g2);
                     g2.drawString(distanceValueStr, (int) (xTick - (rect.getWidth() / 2)), y2 - scaleTickLabelPadding);
-                    xTick = (int) (xTick - xDisplayInterval);
-                    distanceValue += xModelInterval;
+                    if (!(xDisplayInterval > 0)) {
+                        break;  // a zero or NaN interval (all heights 0) never moves the tick
+                    }
+                    // measured from xStart: truncating at every step drifts, and stalls at x <= 0
+                    xTick = (int) (xStart - tick * xDisplayInterval);
+                    distanceValue = tick * xModelInterval;
                 }
 
             }
