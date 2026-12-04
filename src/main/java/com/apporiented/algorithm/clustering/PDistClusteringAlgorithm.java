@@ -19,26 +19,21 @@ package com.apporiented.algorithm.clustering;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Clusters a condensed distance matrix: one row holding the n(n-1)/2 pairwise distances in the
+ * order of MATLAB's pdist and scipy's squareform. Each method throws
+ * {@link IllegalArgumentException} for a null or empty matrix, a row of the wrong length, a null
+ * or empty name array, a null name, a missing linkage strategy, or a NaN, infinite or negative
+ * distance. Only the first row is read and checked; further rows are ignored.
+ * {@link #performWeightedClustering} ignores the weights and does not check them (HC-9).
+ */
 public class PDistClusteringAlgorithm implements ClusteringAlgorithm {
 
     @Override
     public Cluster performClustering(double[][] distances,
                                      String[] clusterNames, LinkageStrategy linkageStrategy) {
 
-        /* Argument checks */
-        if (distances == null || distances.length == 0) {
-            throw new IllegalArgumentException("Invalid distance matrix");
-        }
-        if (clusterNames.length == 0) {
-            throw new IllegalArgumentException("No items to cluster");
-        }
-        if (distances[0].length != clusterNames.length
-                * (clusterNames.length - 1) / 2) {
-            throw new IllegalArgumentException("Invalid cluster name array");
-        }
-        if (linkageStrategy == null) {
-            throw new IllegalArgumentException("Undefined linkage strategy");
-        }
+        checkArguments(distances, clusterNames, linkageStrategy);
 
         /* Setup model */
         List<Cluster> clusters = createClusters(clusterNames);
@@ -57,20 +52,8 @@ public class PDistClusteringAlgorithm implements ClusteringAlgorithm {
     public List<Cluster> performFlatClustering(double[][] distances,
                                      String[] clusterNames, LinkageStrategy linkageStrategy, Double threshold) {
 
-        /* Argument checks */
-        if (distances == null || distances.length == 0) {
-            throw new IllegalArgumentException("Invalid distance matrix");
-        }
-        if (clusterNames.length == 0) {
-            throw new IllegalArgumentException("No items to cluster");
-        }
-        if (distances[0].length != clusterNames.length
-                * (clusterNames.length - 1) / 2) {
-            throw new IllegalArgumentException("Invalid cluster name array");
-        }
-        if (linkageStrategy == null) {
-            throw new IllegalArgumentException("Undefined linkage strategy");
-        }
+        checkArguments(distances, clusterNames, linkageStrategy);
+        InputChecks.checkThreshold(threshold);
 
         /* Setup model */
         List<Cluster> clusters = createClusters(clusterNames);
@@ -79,6 +62,31 @@ public class PDistClusteringAlgorithm implements ClusteringAlgorithm {
         /* Process */
         HierarchyBuilder builder = new HierarchyBuilder(clusters, linkages);
         return builder.flatAgg(linkageStrategy, threshold);
+    }
+
+    private static void checkArguments(double[][] distances, String[] clusterNames,
+                                       LinkageStrategy linkageStrategy) {
+        if (distances == null || distances.length == 0) {
+            throw new IllegalArgumentException("Invalid distance matrix");
+        }
+        if (distances[0] == null) {
+            throw new IllegalArgumentException("Invalid distance matrix: row 0 is null");
+        }
+        InputChecks.checkNamesNotNull(clusterNames);
+        if (clusterNames.length == 0) {
+            throw new IllegalArgumentException("No items to cluster");
+        }
+        int expected = clusterNames.length * (clusterNames.length - 1) / 2;
+        if (distances[0].length != expected) {
+            throw new IllegalArgumentException("Invalid cluster name array: " + clusterNames.length
+                    + " names need " + expected + " distances, got " + distances[0].length);
+        }
+        if (linkageStrategy == null) {
+            throw new IllegalArgumentException("Undefined linkage strategy");
+        }
+        for (int k = 0; k < distances[0].length; k++) {
+            InputChecks.checkDistance(distances[0][k], k);
+        }
     }
 
     @Override

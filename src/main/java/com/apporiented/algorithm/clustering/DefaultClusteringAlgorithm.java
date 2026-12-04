@@ -18,6 +18,14 @@ package com.apporiented.algorithm.clustering;
 
 import java.util.*;
 
+/**
+ * Clusters a square n x n distance matrix. Only the upper triangle, {@code distances[i][j]}
+ * for {@code i < j}, is read; the diagonal and the lower triangle are ignored and not checked,
+ * so the matrix need not be symmetric and an upper triangle alone is enough.
+ * Each method throws {@link IllegalArgumentException} for a null, empty or non-square matrix,
+ * a null, empty or wrongly sized name array, a null or duplicate name, a missing linkage
+ * strategy, or a NaN, infinite or negative distance in the upper triangle.
+ */
 public class DefaultClusteringAlgorithm implements ClusteringAlgorithm
 {
 
@@ -47,6 +55,7 @@ public class DefaultClusteringAlgorithm implements ClusteringAlgorithm
     {
 
         checkArguments(distances, clusterNames, linkageStrategy);
+        InputChecks.checkThreshold(threshold);
         /* Setup model */
         List<Cluster> clusters = createClusters(clusterNames);
         DistanceMap linkages = createLinkages(distances, clusters);
@@ -59,14 +68,25 @@ public class DefaultClusteringAlgorithm implements ClusteringAlgorithm
     private void checkArguments(double[][] distances, String[] clusterNames,
                                 LinkageStrategy linkageStrategy)
     {
-        if (distances == null || distances.length == 0
-                || distances[0].length != distances.length)
+        if (distances == null || distances.length == 0)
         {
             throw new IllegalArgumentException("Invalid distance matrix");
         }
-        if (distances.length != clusterNames.length)
+        int n = distances.length;
+        for (int i = 0; i < n; i++)
         {
-            throw new IllegalArgumentException("Invalid cluster name array");
+            if (distances[i] == null || distances[i].length != n)
+            {
+                throw new IllegalArgumentException("Invalid distance matrix: row " + i + " has "
+                        + (distances[i] == null ? "no array" : distances[i].length + " entries")
+                        + ", expected " + n);
+            }
+        }
+        InputChecks.checkNamesNotNull(clusterNames);
+        if (n != clusterNames.length)
+        {
+            throw new IllegalArgumentException("Invalid cluster name array: " + clusterNames.length
+                    + " names for " + n + " rows");
         }
         if (linkageStrategy == null)
         {
@@ -77,6 +97,13 @@ public class DefaultClusteringAlgorithm implements ClusteringAlgorithm
         {
             throw new IllegalArgumentException("Duplicate names");
         }
+        for (int i = 0; i < n; i++)
+        {
+            for (int j = i + 1; j < n; j++)
+            {
+                InputChecks.checkDistance(distances[i][j], i, j);
+            }
+        }
     }
 
     @Override
@@ -85,11 +112,7 @@ public class DefaultClusteringAlgorithm implements ClusteringAlgorithm
     {
 
         checkArguments(distances, clusterNames, linkageStrategy);
-
-        if (weights.length != clusterNames.length)
-        {
-            throw new IllegalArgumentException("Invalid weights array");
-        }
+        InputChecks.checkWeights(weights, clusterNames.length);
 
         /* Setup model */
         List<Cluster> clusters = createClusters(clusterNames, weights);
@@ -143,6 +166,7 @@ public class DefaultClusteringAlgorithm implements ClusteringAlgorithm
         for (int i = 0; i < weights.length; i++)
         {
             Cluster cluster = new Cluster(clusterNames[i]);
+            cluster.addLeafName(clusterNames[i]);
             cluster.setDistance(new Distance(0.0, weights[i]));
             clusters.add(cluster);
         }

@@ -149,13 +149,18 @@ public class DendrogramPanel extends JPanel {
     }
 
     /**
-     * @param model the tree to draw
+     * @param model the tree to draw, or null to clear the panel, which then shows "No data"
      * @throws IllegalArgumentException if a node has a negative height (distance)
      */
     public void setModel(Cluster model) {
-        if (model != null) {
-            checkHeights(model);
+        if (model == null) {
+            this.model = null;
+            component = null;
+            xModelOrigin = yModelOrigin = wModel = hModel = 0.0;
+            repaint();
+            return;
         }
+        checkHeights(model);
         this.model = model;
         component = createComponent(model);
         updateModelMetrics();
