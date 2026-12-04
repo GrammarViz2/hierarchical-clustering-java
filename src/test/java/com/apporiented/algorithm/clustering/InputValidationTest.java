@@ -150,13 +150,24 @@ public class InputValidationTest {
         }
     }
 
-    /** Zero distances and zero weights stay legal. */
+    /** A merge of two zero-weight clusters gave 0/0 = NaN heights; any weight <= 0 is rejected. */
+    @Test
+    public void zeroWeightsAreRejected() {
+        ClusteringAlgorithm alg = new DefaultClusteringAlgorithm();
+        assertRejected("Weight at index 0 is 0.0; weights must be finite and positive",
+                () -> alg.performWeightedClustering(valid(), NAMES, new double[]{0, 0, 0}, new WeightedLinkageStrategy()));
+        assertRejected("Weight at index 2 is 0.0; weights must be finite and positive",
+                () -> alg.performWeightedClustering(valid(), NAMES, new double[]{1, 1, 0}, LINK));
+        assertRejected("Weight at index 1 is -0.0",
+                () -> alg.performWeightedClustering(valid(), NAMES, new double[]{1, -0.0, 1}, LINK));
+    }
+
+    /** Zero distances stay legal. */
     @Test
     public void zerosAreAccepted() {
         double[][] zeros = new double[3][3];
         assertEquals(0.0, new DefaultClusteringAlgorithm().performClustering(zeros, NAMES, LINK).getDistanceValue());
         assertEquals(0.0, new PDistClusteringAlgorithm().performClustering(condensed(0, 0, 0), NAMES, LINK)
                 .getDistanceValue());
-        new DefaultClusteringAlgorithm().performWeightedClustering(valid(), NAMES, new double[]{0, 1, 1}, LINK);
     }
 }

@@ -198,7 +198,7 @@ public class Cluster
     }
     
     /**
-     * Writes this subtree in Newick format, without the terminating ';'. A child's branch
+     * Writes this subtree as a Newick tree, ending with ';'. A child's branch
      * length is this node's height ({@link #getDistanceValue()}) minus the child's height; this
      * node gets none. Inner nodes are unlabelled. A leaf name that contains a blank or one of
      * {@code ( ) [ ] ' : ; , _} is put in single quotes, with each ' doubled, as the Newick
@@ -207,7 +207,11 @@ public class Cluster
      */
     public String toNewickString(int indent)
     {
-        String pad = " ".repeat(Math.max(0, indent));
+        return newickSubtree(" ".repeat(Math.max(0, indent))) + ";";
+    }
+
+    private String newickSubtree(String pad)
+    {
         if (isLeaf())
         {
             return pad + newickLabel(getName()) + pad;
@@ -221,7 +225,7 @@ public class Cluster
                 sb.append(',');
             }
             firstChild = false;
-            sb.append(child.toNewickString(indent)).append(':')
+            sb.append(child.newickSubtree(pad)).append(':')
                     .append(getDistanceValue() - child.getDistanceValue());
         }
         return sb.append(pad).append(')').toString();

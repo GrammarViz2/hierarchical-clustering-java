@@ -36,7 +36,8 @@ public class NewickTest {
         Node parse() {
             Node n = node();
             skipBlanks();
-            if (pos < s.length() && s.charAt(pos) == ';') pos++;
+            assertTrue(pos < s.length() && s.charAt(pos) == ';', "';' expected at " + pos + " in " + s);
+            pos++;
             skipBlanks();
             assertEquals(s.length(), pos, "trailing input in " + s);
             return n;
@@ -141,6 +142,11 @@ public class NewickTest {
     /** Parses root.toNewickString(indent) and checks it describes the same tree with the same heights. */
     private static void assertRoundTrip(Cluster root, int indent) {
         String newick = root.toNewickString(indent);
+        assertTrue(newick.endsWith(";"), newick);
+        // a subtree is a complete tree too, and the ';' appears only at the very end
+        Cluster inner = root.getChildren().get(0).isLeaf() ? root.getChildren().get(1) : root.getChildren().get(0);
+        String sub = inner.toNewickString(indent);
+        assertTrue(sub.endsWith(";") && newick.contains(sub.substring(0, sub.length() - 1)), sub);
         Node parsed = new Parser(newick).parse();
         heights(parsed);
         Map<String, Double> expected = new HashMap<>();
@@ -162,7 +168,7 @@ public class NewickTest {
         Cluster root = new PDistClusteringAlgorithm().performClustering(
                 new double[][]{{1, 9, 7, 11, 14, 4, 3, 8, 10, 9, 2, 8, 6, 13, 10}},
                 SampleClusterData.NAMES, new SingleLinkageStrategy());
-        assertEquals("(O6:8.0,((O3:2.0,O5:2.0):2.0,(O4:3.0,(O1:1.0,O2:1.0):2.0):1.0):4.0)",
+        assertEquals("(O6:8.0,((O3:2.0,O5:2.0):2.0,(O4:3.0,(O1:1.0,O2:1.0):2.0):1.0):4.0);",
                 root.toNewickString(0));
     }
 
@@ -194,7 +200,8 @@ public class NewickTest {
 
     @Test
     public void aLeafIsJustItsName() {
-        assertEquals("A", new Cluster("A").toNewickString(0));
-        assertEquals("'A B'", new Cluster("A B").toNewickString(0));
+        assertEquals("A;", new Cluster("A").toNewickString(0));
+        assertEquals("'A B';", new Cluster("A B").toNewickString(0));
+        assertEquals("  A  ;", new Cluster("A").toNewickString(2));
     }
 }

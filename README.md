@@ -59,9 +59,9 @@ Cluster cluster = alg.performClustering(distances, names,
 ```
 
 Only the upper triangle, `distances[i][j]` for `i < j`, is read; the diagonal and the lower
-triangle are ignored, so the matrix need not be symmetric. Releases after 2.0.0 (see the
-[changelog](CHANGELOG.md)) throw `IllegalArgumentException` for a NaN, infinite or negative
-distance, a row of the wrong length, or a null name.
+triangle are ignored, so the matrix need not be symmetric. From 2.1.0 (see the
+[changelog](CHANGELOG.md)), the algorithms throw `IllegalArgumentException` for a NaN,
+infinite or negative distance, a row of the wrong length, or a null name.
 
 To pass the same distances as a one-row condensed matrix, in the layout of MATLAB's
 [pdist](https://www.mathworks.com/help/stats/pdist.html), use `PDistClusteringAlgorithm`:

@@ -79,10 +79,11 @@ final class InputChecks
         }
         for (int i = 0; i < weights.length; i++)
         {
-            if (!isFiniteNonNegative(weights[i]))
+            // a merge of two zero-weight clusters would divide 0 by 0
+            if (!(weights[i] > 0) || weights[i] == Double.POSITIVE_INFINITY)
             {
                 throw new IllegalArgumentException("Weight at index " + i + " is " + weights[i]
-                        + "; weights must be finite and non-negative");
+                        + "; weights must be finite and positive");
             }
         }
     }
