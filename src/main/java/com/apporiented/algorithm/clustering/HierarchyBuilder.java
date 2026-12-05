@@ -63,8 +63,10 @@ public class HierarchyBuilder {
     public void agglomerate(LinkageStrategy linkageStrategy) {
         ClusterPair minDistLink = distances.removeFirst();
         if (minDistLink != null) {
-            removeSame(clusters, minDistLink.getrCluster());
-            removeSame(clusters, minDistLink.getlCluster());
+            requireInList(minDistLink.getlCluster(), minDistLink);
+            requireInList(minDistLink.getrCluster(), minDistLink);
+            clusters.remove(indexOfSame(minDistLink.getrCluster()));
+            clusters.remove(indexOfSame(minDistLink.getlCluster()));
 
             Cluster oldClusterL = minDistLink.getlCluster();
             Cluster oldClusterR = minDistLink.getrCluster();
@@ -101,15 +103,28 @@ public class HierarchyBuilder {
     }
 
     /**
-     * Removes {@code cluster} itself. List.remove would use Cluster.equals, which compares
-     * names, and could remove a different cluster with the same name (HC-5).
+     * The position of {@code cluster} itself in the list, or -1. List.indexOf would use
+     * Cluster.equals, which compares names, and could find a different cluster with the same
+     * name (HC-5).
      */
-    private static void removeSame(List<Cluster> clusters, Cluster cluster) {
+    private int indexOfSame(Cluster cluster) {
         for (int i = 0; i < clusters.size(); i++) {
             if (clusters.get(i) == cluster) {
-                clusters.remove(i);
-                return;
+                return i;
             }
+        }
+        return -1;
+    }
+
+    /**
+     * Pairs are found by their Cluster objects, so a pair whose cluster is only an equal-named
+     * copy of a list entry would get no linkages and NaN heights; fail instead.
+     */
+    private void requireInList(Cluster cluster, ClusterPair pair) {
+        if (indexOfSame(cluster) < 0) {
+            throw new IllegalArgumentException("Cluster pair " + pair + " holds " + cluster
+                    + ", which is not in the cluster list; the DistanceMap pairs must hold the"
+                    + " same Cluster objects as the list, not copies with the same names");
         }
     }
 

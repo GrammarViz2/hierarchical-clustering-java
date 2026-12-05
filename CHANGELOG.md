@@ -48,6 +48,13 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   `findByCodePair` given a new `Cluster` with the same name as one in the map returns null.
   The clustering algorithms pass the clusters they created, so their results do not change
   for inputs whose names do not collide (see "Fixed").
+- `HierarchyBuilder` requires the pairs in its `DistanceMap` to hold the same `Cluster`
+  objects as its cluster list (HC-5). `agglomerate` and `flatAgg` now throw
+  `IllegalArgumentException` when the next pair holds a cluster that is not in the list,
+  before changing the list. A caller that built the pairs from other `Cluster` objects with
+  the same names got a correct tree from 2.0.0, which matched pairs by name; without this
+  check such a caller would get NaN heights and extra merges with no error. The clustering
+  algorithms build the list and the pairs from the same objects and are not affected.
 
 ### Fixed
 
@@ -118,8 +125,9 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   average [1, 5.5, 7] for [1, 3.5, 6.25], weighted [1, 5.5, 7] for [1, 3.5, 6]). Pairs are now
   keyed by the `Cluster` objects and merged clusters are removed by identity; names are for
   display only. The `~~~` key dates from 1.0 (5019210, July 2014), the `clstr#` names from
-  1.1.0 (0ebb6f0, February 2015). **Results change** only for inputs with such names: they
-  now give the same tree as the same matrix with other names. On 300 random matrices (100 of
+  1.1.0 (0ebb6f0, February 2015). **Results change** for inputs with such names: the clustering
+  algorithms now give the same tree as for the same matrix with other names. Direct
+  `HierarchyBuilder` use with copied clusters now throws (see "Changed"). On 300 random matrices (100 of
   them with many tied distances), all four linkages, square, condensed, weighted and flat
   clustering give byte-identical Newick trees and heights before and after. GrammarViz and
   jmotif-gi name their items `0` to `n-1` and are not affected. `Cluster.equals` and
