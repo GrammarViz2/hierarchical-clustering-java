@@ -1,6 +1,7 @@
 package com.apporiented.algorithm.clustering;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -160,60 +161,134 @@ public class ClusterIdentityTest {
         }
     }
 
-    /**
-     * HierarchyBuilder used directly with pairs that hold other Cluster objects of the same names
-     * as its list: the pairs are not found by identity, so this gave NaN heights and 8 merges for
-     * 3 items without an error. It must fail instead.
-     */
-    @Test
-    public void builderRejectsPairsOfOtherClusterObjects() {
-        String[] n = {"a", "b", "c"};
-        double[][] d = {{0, 1, 4}, {1, 0, 2}, {4, 2, 0}};
+    private static final String[] ABC = {"a", "b", "c"};
+    private static final double[][] D_ABC = {{0, 1, 4}, {1, 0, 2}, {4, 2, 0}};
+
+    private static List<Cluster> leavesABC() {
         List<Cluster> list = new ArrayList<Cluster>();
-        for (String s : n) {
+        for (String s : ABC) {
             Cluster c = new Cluster(s);
             c.addLeafName(s);
             list.add(c);
         }
-        DistanceMap copies = new DistanceMap();
+        return list;
+    }
+
+    private static Cluster copyOf(Cluster c) {
+        Cluster copy = new Cluster(c.getName());
+        copy.addLeafName(c.getName());
+        return copy;
+    }
+
+    /**
+     * Pairs (i, j) of the list's own clusters, except that the pairs in {@code copied} hold a
+     * same-named copy of both clusters, of the left one only or of the right one only.
+     */
+    private static DistanceMap pairs(List<Cluster> list, String side, int[]... copied) {
+        DistanceMap map = new DistanceMap();
         for (int i = 0; i < 3; i++) {
             for (int j = i + 1; j < 3; j++) {
-                copies.add(new ClusterPair(new Cluster(n[i]), new Cluster(n[j]), d[i][j]));
+                boolean copy = false;
+                for (int[] c : copied) {
+                    copy |= c[0] == i && c[1] == j;
+                }
+                Cluster l = copy && !side.equals("right") ? copyOf(list.get(i)) : list.get(i);
+                Cluster r = copy && !side.equals("left") ? copyOf(list.get(j)) : list.get(j);
+                map.add(new ClusterPair(l, r, D_ABC[i][j]));
             }
         }
-        HierarchyBuilder builder = new HierarchyBuilder(list, copies);
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> builder.agglomerate(new SingleLinkageStrategy()));
-        assertTrue(e.getMessage().contains("same Cluster objects as the list"), e.getMessage());
-        assertEquals(3, builder.getClusters().size(), "no cluster may be removed");
-        assertThrows(IllegalArgumentException.class,
-                () -> new HierarchyBuilder(list, copies).flatAgg(new SingleLinkageStrategy(), 10.0));
+        return map;
+    }
 
-        // one side a copy, the other the list's own object: left, then right
-        DistanceMap leftCopy = new DistanceMap();
-        leftCopy.add(new ClusterPair(new Cluster("a"), list.get(1), 1.0));
-        assertThrows(IllegalArgumentException.class,
-                () -> new HierarchyBuilder(list, leftCopy).agglomerate(new SingleLinkageStrategy()));
-        DistanceMap rightCopy = new DistanceMap();
-        rightCopy.add(new ClusterPair(list.get(0), new Cluster("b"), 1.0));
-        assertThrows(IllegalArgumentException.class,
-                () -> new HierarchyBuilder(list, rightCopy).agglomerate(new SingleLinkageStrategy()));
-        assertEquals(3, list.size(), "no cluster may be removed");
+    /** Throws before the first merge and leaves the list (same objects, same order) and the map as they were. */
+    private static void assertRejectedUnchanged(String fragment, List<Cluster> list, DistanceMap map,
+                                                boolean flat, LinkageStrategy ls) {
+        List<Cluster> before = new ArrayList<Cluster>(list);
+        List<ClusterPair> pairsBefore = map.list();
+        HierarchyBuilder builder = new HierarchyBuilder(list, map);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> {
+            if (flat) {
+                builder.flatAgg(ls, 100.0);
+            } else {
+                builder.agglomerate(ls);
+            }
+        });
+        assertTrue(e.getMessage().contains(fragment), e.getMessage());
+        assertEquals(before.size(), list.size(), "list size");
+        for (int i = 0; i < before.size(); i++) {
+            assertSame(before.get(i), list.get(i), "list entry " + i);
+        }
+        assertEquals(pairsBefore.size(), map.list().size(), "map pairs");
+        assertTrue(map.list().containsAll(pairsBefore), "map pairs");
+    }
 
-        // the same input with the list's own objects in the pairs builds the tree
-        DistanceMap own = new DistanceMap();
-        for (int i = 0; i < 3; i++) {
-            for (int j = i + 1; j < 3; j++) {
-                own.add(new ClusterPair(list.get(i), list.get(j), d[i][j]));
+    /**
+     * HierarchyBuilder used directly with pairs that hold other Cluster objects of the same names
+     * as its list: the pairs are not found by identity, so this gave NaN heights and 8 merges for
+     * 3 items without an error. It must fail instead, whichever side is copied.
+     */
+    @Test
+    public void builderRejectsPairsOfOtherClusterObjects() {
+        String msg = "same Cluster objects as the list";
+        int[][] all = {{0, 1}, {0, 2}, {1, 2}};
+        for (boolean flat : new boolean[]{false, true}) {
+            for (String side : new String[]{"both", "left", "right"}) {
+                List<Cluster> list = leavesABC();
+                assertRejectedUnchanged(msg, list, pairs(list, side, all), flat, new SingleLinkageStrategy());
             }
         }
-        HierarchyBuilder ok = new HierarchyBuilder(list, own);
-        ok.agglomerate(new SingleLinkageStrategy());
-        ok.agglomerate(new SingleLinkageStrategy());
-        assertTrue(ok.isTreeComplete());
-        List<String> got = new ArrayList<String>();
-        merges(ok.getRootCluster(), got);
-        assertEquals(Arrays.asList("[a, b]@1.0", "[a, b, c]@2.0"), got);
+    }
+
+    /**
+     * A copy only in the pair (a, c), which is never the next to merge: the merge of a and b
+     * found no (a, c) link, so complete linkage gave c a height of 2 instead of 4, with no error.
+     */
+    @Test
+    public void builderRejectsCopyInPairThatIsNeverMerged() {
+        for (boolean flat : new boolean[]{false, true}) {
+            for (String side : new String[]{"both", "left"}) {
+                List<Cluster> list = leavesABC();
+                assertRejectedUnchanged("same Cluster objects as the list", list,
+                        pairs(list, side, new int[]{0, 2}), flat, new CompleteLinkageStrategy());
+            }
+        }
+    }
+
+    /** flatAgg checks the pairs even when its threshold allows no merge. */
+    @Test
+    public void flatAggChecksPairsWithoutMerging() {
+        List<Cluster> list = leavesABC();
+        DistanceMap map = pairs(list, "both", new int[]{0, 2});
+        assertThrows(IllegalArgumentException.class,
+                () -> new HierarchyBuilder(list, map).flatAgg(new SingleLinkageStrategy(), 0.5));
+        List<Cluster> own = leavesABC();
+        assertEquals(3, new HierarchyBuilder(own, pairs(own, "both")).flatAgg(new SingleLinkageStrategy(), 0.5).size());
+    }
+
+    /** A hand-made pair (a, a) threw IndexOutOfBoundsException after a had left the list. */
+    @Test
+    public void builderRejectsPairOfOneClusterWithItself() {
+        List<Cluster> list = leavesABC();
+        DistanceMap map = pairs(list, "both");
+        map.add(new ClusterPair(list.get(0), list.get(0), 0.5));
+        assertRejectedUnchanged("holds the same cluster twice", list, map, false, new SingleLinkageStrategy());
+    }
+
+    /** The list's own objects in the pairs build the tree, for both linkages above. */
+    @Test
+    public void builderAcceptsTheListsOwnClusters() {
+        Object[][] cases = {{new SingleLinkageStrategy(), 2.0}, {new CompleteLinkageStrategy(), 4.0}};
+        for (Object[] c : cases) {
+            LinkageStrategy ls = (LinkageStrategy) c[0];
+            List<Cluster> list = leavesABC();
+            HierarchyBuilder ok = new HierarchyBuilder(list, pairs(list, "both"));
+            ok.agglomerate(ls);
+            ok.agglomerate(ls);
+            assertTrue(ok.isTreeComplete());
+            List<String> got = new ArrayList<String>();
+            merges(ok.getRootCluster(), got);
+            assertEquals(Arrays.asList("[a, b]@1.0", "[a, b, c]@" + c[1]), got, ls.getClass().getSimpleName());
+        }
     }
 
     /** PDist accepted {a,a,b}, dropped a link and returned a tree; Default rejects duplicates. */

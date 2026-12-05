@@ -49,12 +49,16 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   The clustering algorithms pass the clusters they created, so their results do not change
   for inputs whose names do not collide (see "Fixed").
 - `HierarchyBuilder` requires the pairs in its `DistanceMap` to hold the same `Cluster`
-  objects as its cluster list (HC-5). `agglomerate` and `flatAgg` now throw
-  `IllegalArgumentException` when the next pair holds a cluster that is not in the list,
-  before changing the list. A caller that built the pairs from other `Cluster` objects with
-  the same names got a correct tree from 2.0.0, which matched pairs by name; without this
-  check such a caller would get NaN heights and extra merges with no error. The clustering
-  algorithms build the list and the pairs from the same objects and are not affected.
+  objects as its cluster list (HC-5). On the first call, `agglomerate` and `flatAgg` check
+  every pair in the map and throw `IllegalArgumentException`, before changing the list or
+  the map, if a pair holds a cluster that is not in the list or holds the same cluster
+  twice. A caller that built the pairs from other `Cluster` objects with the same names got
+  a correct tree from 2.0.0, which matched pairs by name; without this check such a caller
+  would get NaN heights, or wrong heights when only pairs that are never merged hold copies,
+  with no error. For a pair of one cluster with itself, 2.0.0 built a tree that held that cluster twice.
+  Pairs a caller adds to the map after the first merge are not checked, and neither is a
+  missing pair (HC-27). The clustering algorithms build the list and the pairs from the same
+  objects and are not affected.
 
 ### Fixed
 
@@ -126,8 +130,9 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   keyed by the `Cluster` objects and merged clusters are removed by identity; names are for
   display only. The `~~~` key dates from 1.0 (5019210, July 2014), the `clstr#` names from
   1.1.0 (0ebb6f0, February 2015). **Results change** for inputs with such names: the clustering
-  algorithms now give the same tree as for the same matrix with other names. Direct
-  `HierarchyBuilder` use with copied clusters now throws (see "Changed"). On 300 random matrices (100 of
+  algorithms now give the same tree as for the same matrix with other names. A
+  `HierarchyBuilder` whose map holds copied clusters now throws at the first merge (see
+  "Changed"). On 300 random matrices (100 of
   them with many tied distances), all four linkages, square, condensed, weighted and flat
   clustering give byte-identical Newick trees and heights before and after. GrammarViz and
   jmotif-gi name their items `0` to `n-1` and are not affected. `Cluster.equals` and

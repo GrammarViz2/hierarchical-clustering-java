@@ -18,13 +18,17 @@ package com.apporiented.algorithm.clustering;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 public class HierarchyBuilder {
 
     private DistanceMap distances;
     private List<Cluster> clusters;
     private int globalClusterIndex = 0;
+    private boolean pairsChecked = false;
 
     public DistanceMap getDistances() {
         return distances;
@@ -48,6 +52,7 @@ public class HierarchyBuilder {
      */
     public List<Cluster> flatAgg(LinkageStrategy linkageStrategy, Double threshold)
     {
+        checkPairsOnce();
         while((!isTreeComplete()) && (distances.minDist() != null) && (distances.minDist() <= threshold))
         {
             //System.out.println("Cluster Distances: " + distances.toString());
@@ -61,10 +66,9 @@ public class HierarchyBuilder {
     }
 
     public void agglomerate(LinkageStrategy linkageStrategy) {
+        checkPairsOnce();
         ClusterPair minDistLink = distances.removeFirst();
         if (minDistLink != null) {
-            requireInList(minDistLink.getlCluster(), minDistLink);
-            requireInList(minDistLink.getrCluster(), minDistLink);
             clusters.remove(indexOfSame(minDistLink.getrCluster()));
             clusters.remove(indexOfSame(minDistLink.getlCluster()));
 
@@ -117,15 +121,36 @@ public class HierarchyBuilder {
     }
 
     /**
-     * Pairs are found by their Cluster objects, so a pair whose cluster is only an equal-named
-     * copy of a list entry would get no linkages and NaN heights; fail instead.
+     * Before the first merge, checks that every pair in the map holds two different clusters
+     * of the list, by identity, and throws IllegalArgumentException otherwise, before the list
+     * or the map changes. Pairs are found by their Cluster objects, so a pair holding an
+     * equal-named copy of a list entry would be missed and give wrong heights (HC-5). The
+     * pairs this builder adds itself are always valid, so one scan is enough; pairs a caller
+     * adds to the map after the first merge are not checked. A missing pair is not checked
+     * either (HC-27).
      */
-    private void requireInList(Cluster cluster, ClusterPair pair) {
-        if (indexOfSame(cluster) < 0) {
-            throw new IllegalArgumentException("Cluster pair " + pair + " holds " + cluster
-                    + ", which is not in the cluster list; the DistanceMap pairs must hold the"
-                    + " same Cluster objects as the list, not copies with the same names");
+    private void checkPairsOnce() {
+        if (pairsChecked) {
+            return;
         }
+        Set<Cluster> inList = Collections.newSetFromMap(new IdentityHashMap<Cluster, Boolean>());
+        inList.addAll(clusters);
+        for (ClusterPair pair : distances.list()) {
+            Cluster l = pair.getlCluster();
+            Cluster r = pair.getrCluster();
+            if (l == r) {
+                throw new IllegalArgumentException("Cluster pair " + pair
+                        + " holds the same cluster twice");
+            }
+            for (Cluster c : new Cluster[]{l, r}) {
+                if (!inList.contains(c)) {
+                    throw new IllegalArgumentException("Cluster pair " + pair + " holds " + c
+                            + ", which is not in the cluster list; the DistanceMap pairs must hold"
+                            + " the same Cluster objects as the list, not copies with the same names");
+                }
+            }
+        }
+        pairsChecked = true;
     }
 
     private ClusterPair findByClusters(Cluster c1, Cluster c2) {
