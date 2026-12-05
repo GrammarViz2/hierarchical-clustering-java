@@ -369,6 +369,64 @@ public class ClusterIdentityTest {
         }
     }
 
+    private static List<Cluster> leaves(String... names) {
+        List<Cluster> list = new ArrayList<Cluster>();
+        for (String s : names) {
+            Cluster c = new Cluster(s);
+            c.addLeafName(s);
+            list.add(c);
+        }
+        return list;
+    }
+
+    /**
+     * HC-27 with n = 4 and only (b, c) missing, 5 of 6 pairs: the missing pair involves neither
+     * the first nor the last cluster and is not the last column, so the search must cover every
+     * row and column, and the count must be compared with n(n-1)/2.
+     */
+    @Test
+    public void builderRejectsMissingInnerPair() {
+        for (boolean flat : new boolean[]{false, true}) {
+            for (LinkageStrategy ls : LINKAGES) {
+                List<Cluster> list = leaves("a", "b", "c", "d");
+                DistanceMap map = new DistanceMap();
+                for (int i = 0; i < 4; i++) {
+                    for (int j = i + 1; j < 4; j++) {
+                        if (i != 1 || j != 2) {
+                            map.add(new ClusterPair(list.get(i), list.get(j), 1.0 + i + j));
+                        }
+                    }
+                }
+                assertRejectedUnchanged("no pair for Cluster b and Cluster c", list, map, flat, ls);
+            }
+        }
+    }
+
+    /**
+     * HC-27: one pair object added as (a, x), pointed at b with setrCluster and added again. The
+     * map stored it under (a, x) and (a, b) and listed it twice, so the count of pairs reached
+     * n(n-1)/2 although (c, d) was missing: average linkage gave a root at 2.0 instead of 4.0,
+     * with no error, and complete linkage threw IndexOutOfBoundsException.
+     */
+    @Test
+    public void builderRejectsPairObjectAddedTwice() {
+        for (boolean flat : new boolean[]{false, true}) {
+            for (LinkageStrategy ls : LINKAGES) {
+                List<Cluster> list = leaves("a", "b", "c", "d");
+                DistanceMap map = new DistanceMap();
+                ClusterPair p = new ClusterPair(list.get(0), leaves("x").get(0), 5.0);
+                map.add(p);
+                p.setrCluster(list.get(1));
+                map.add(p);
+                for (int[] ij : new int[][]{{0, 2}, {0, 3}, {1, 2}, {1, 3}}) {
+                    map.add(new ClusterPair(list.get(ij[0]), list.get(ij[1]), 1.0));
+                }
+                assertEquals(6, map.list().size(), "pairs listed");
+                assertRejectedUnchanged("was added to the DistanceMap more than once", list, map, flat, ls);
+            }
+        }
+    }
+
     /** The list's own objects in the pairs build the tree, for both linkages above. */
     @Test
     public void builderAcceptsTheListsOwnClusters() {

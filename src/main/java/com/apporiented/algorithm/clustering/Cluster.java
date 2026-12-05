@@ -128,9 +128,10 @@ public class Cluster
     }
 
     /**
-     * Two clusters are equal when their names are equal (two null names count as equal). This
-     * stays until 3.0, and it has a pitfall: a leaf named {@code clstr#1} by the caller equals
-     * the first merged cluster, which {@link HierarchyBuilder} names {@code clstr#1}. A
+     * Two clusters are equal when they are of the same class and their names are equal (two
+     * null names count as equal), so a subclass instance never equals a {@code Cluster} of the
+     * same name. This stays until 3.0, and it has a pitfall: a leaf named {@code clstr#1} by the
+     * caller equals the first merged cluster, which {@link HierarchyBuilder} names {@code clstr#1}. A
      * {@code HashSet} or {@code HashMap} of a tree's nodes, {@code List.indexOf}, {@code contains} and
      * {@code remove} on a list of nodes, and {@link #contains}, can then take one for the other.
      * The clustering code compares clusters by identity; to tell nodes apart, compare them with

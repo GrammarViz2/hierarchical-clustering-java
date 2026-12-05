@@ -57,21 +57,30 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   - a pair holds a cluster that is not in the list, or holds the same cluster twice;
   - a pair's clusters were changed with `setlCluster` or `setrCluster` after it was added,
     so the map stores it under other clusters;
+  - the same pair object was added again after such a change, so the map stores it under
+    two pairs of clusters and lists it twice ("was added to the DistanceMap more than
+    once"). The second entry can hide a missing pair: for a, b, c, d with (c, d) missing,
+    average linkage gave a root at 2.0 instead of 4.0, with no error, and complete linkage
+    threw `IndexOutOfBoundsException`; 2.0.0 threw `NullPointerException`. The check also
+    rejects such a map when no pair is missing, where 2.0.0 could build a correct tree;
   - the map has no pair for two clusters of the list (HC-27). The message names the first
     missing pair, for example "The DistanceMap has no pair for Cluster a and Cluster c".
     2.0.0 threw `NullPointerException` from `findByCodePair` on the first merge that needed
-    the missing pair. Without the check, a merge finds no link for a cluster and computes
-    its linkage from the links it has, or from none: NaN heights for single, complete and
-    weighted linkage, a height of 0 with a negative branch for average linkage, or a wrong
-    height, with no error.
+    the missing pair, and did not throw when no merge needed it: with an empty map,
+    `agglomerate` did nothing, so a loop until `isTreeComplete()` never ended, and
+    `flatAgg` returned every cluster, as it also did for a threshold below every distance
+    in the map. These now throw too. Without the check, a merge finds no link for a
+    cluster and computes its linkage from the links it has, or from none: NaN heights for
+    single, complete and weighted linkage, a height of 0 with a negative branch for average
+    linkage, or a wrong height, with no error.
 
   A caller that built the pairs from other `Cluster` objects with the same names got a
   correct tree from 2.0.0, which matched pairs by name; without this check such a caller
   would get NaN heights, or wrong heights when only pairs that are never merged hold copies,
   with no error. For a pair of one cluster with itself, 2.0.0 built a tree that held that
   cluster twice. `flatAgg` checks even when its threshold allows no merge. Pairs a caller
-  adds to the map, and clusters it adds to or removes from the list, after the first call
-  are not checked. The clustering algorithms build the list and every pair from the same
+  adds to or removes from the map, and clusters it adds to or removes from the list, after
+  the first call are not checked. The clustering algorithms build the list and every pair from the same
   objects and are not affected.
 
 ### Fixed

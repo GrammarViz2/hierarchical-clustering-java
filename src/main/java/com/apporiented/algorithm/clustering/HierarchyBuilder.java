@@ -122,9 +122,9 @@ public class HierarchyBuilder {
 
     /**
      * On the first call, checks that the list holds each Cluster object once and that every
-     * pair in the map holds two different clusters of the list, by identity, and is stored
-     * under those clusters; throws IllegalArgumentException otherwise, before the list or the
-     * map changes. Pairs are found by their Cluster objects, so a pair holding an equal-named
+     * pair in the map is listed once, holds two different clusters of the list, by identity,
+     * and is stored under those clusters; throws IllegalArgumentException otherwise, before the
+     * list or the map changes. Pairs are found by their Cluster objects, so a pair holding an equal-named
      * copy of a list entry, or one whose clusters were changed after it was added, would be
      * missed and give wrong heights (HC-5). It also checks that the map holds a pair for every
      * two clusters of the list: with one missing, a merge found no link for a cluster and gave
@@ -143,7 +143,15 @@ public class HierarchyBuilder {
                     + " than once");
         }
         List<ClusterPair> pairs = distances.list();
+        // A pair object added, changed with setlCluster or setrCluster and added again is
+        // stored under two keys and listed twice; each copy passes the checks below.
+        Set<ClusterPair> seen = Collections.newSetFromMap(new IdentityHashMap<ClusterPair, Boolean>());
         for (ClusterPair pair : pairs) {
+            if (!seen.add(pair)) {
+                throw new IllegalArgumentException("Cluster pair " + pair + " was added to the"
+                        + " DistanceMap more than once; change a pair's clusters only before"
+                        + " adding it to the map");
+            }
             Cluster l = pair.getlCluster();
             Cluster r = pair.getrCluster();
             if (l == r) {
@@ -163,8 +171,9 @@ public class HierarchyBuilder {
                         + " adding it to the map");
             }
         }
-        // Each pair above is stored under its own two list clusters, so the map holds that many
-        // different pairs of the list; fewer than n(n-1)/2 means some are missing.
+        // Each pair object above is listed once and stored under its own two list clusters, so
+        // the map holds pairs.size() different pairs of the list; fewer than n(n-1)/2 means some
+        // are missing.
         long n = clusters.size();
         if (pairs.size() < n * (n - 1) / 2) {
             for (int i = 0; i < clusters.size(); i++) {
