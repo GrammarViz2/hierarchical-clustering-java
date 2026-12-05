@@ -6,20 +6,51 @@ import java.util.*;
  * Container for linkages
  * with the minimal methods needed in the package
  * Created by Alexandre Masselot on 7/18/14.
+ * <p>
+ * Pairs are keyed by the two {@link Cluster} objects, not by their names, so a user name such
+ * as {@code clstr#1} or one that contains {@code ~~~} cannot collide with a generated name or
+ * with another pair (HC-5). {@link #findByCodePair} therefore finds a pair only when given the
+ * same Cluster objects that the pair holds.
  */
 public class DistanceMap {
 
-    private Map<String, Item> pairHash;
+    private Map<PairKey, Item> pairHash;
     private PriorityQueue<Item> data;
+
+    /** An unordered pair of clusters, compared by object identity. */
+    private static final class PairKey {
+        private final Cluster a;
+        private final Cluster b;
+
+        PairKey(Cluster a, Cluster b) {
+            this.a = a;
+            this.b = b;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (!(obj instanceof PairKey)) {
+                return false;
+            }
+            PairKey o = (PairKey) obj;
+            return (a == o.a && b == o.b) || (a == o.b && b == o.a);
+        }
+
+        @Override
+        public int hashCode() {
+            // symmetric in a and b
+            return System.identityHashCode(a) ^ System.identityHashCode(b);
+        }
+    }
 
     private class Item implements Comparable<Item> {
         final ClusterPair pair;
-        final String hash;
+        final PairKey key;
         boolean removed = false;
 
         Item(ClusterPair p) {
             pair = p;
-            hash = hashCodePair(p);
+            key = keyOf(p);
         }
 
         @Override
@@ -29,13 +60,13 @@ public class DistanceMap {
 
         @Override
         public String toString() {
-            return hash;
+            return displayName(pair.getlCluster().getName(), pair.getrCluster().getName());
         }
     }
 
     public DistanceMap() {
         data = new PriorityQueue<Item>();
-        pairHash = new HashMap<String, Item>();
+        pairHash = new HashMap<PairKey, Item>();
     }
 
     public List<ClusterPair> list() {
@@ -49,7 +80,7 @@ public class DistanceMap {
     }
 
     public ClusterPair findByCodePair(Cluster c1, Cluster c2) {
-        Item item = pairHash.get(hashCodePair(c1, c2));
+        Item item = pairHash.get(new PairKey(c1, c2));
         return item == null ? null : item.pair;
     }
 
@@ -62,12 +93,12 @@ public class DistanceMap {
             return null;
         }
         ClusterPair link = poll.pair;
-        pairHash.remove(poll.hash);
+        pairHash.remove(poll.key);
         return link;
     }
 
     public boolean remove(ClusterPair link) {
-        Item remove = pairHash.remove(hashCodePair(link));
+        Item remove = pairHash.remove(keyOf(link));
         if (remove == null) {
             return false;
         }
@@ -79,13 +110,13 @@ public class DistanceMap {
 
     public boolean add(ClusterPair link) {
         Item e = new Item(link);
-        Item existingItem = pairHash.get(e.hash);
+        Item existingItem = pairHash.get(e.key);
         if (existingItem != null) {
-            System.err.println("hashCode = " + existingItem.hash +
+            System.err.println("hashCode = " + existingItem +
                     " adding redundant link:" + link + " (exist:" + existingItem + ")");
             return false;
         } else {
-            pairHash.put(e.hash, e);
+            pairHash.put(e.key, e);
             data.add(e);
             return true;
         }
@@ -110,23 +141,16 @@ public class DistanceMap {
             return null;
     }
 
-    /**
-     * Compute some kind of unique ID for a given cluster pair.
-     * @return The ID
-     */
-    private String hashCodePair(ClusterPair link) {
-        return hashCodePair(link.getlCluster(), link.getrCluster());
+    private static PairKey keyOf(ClusterPair link) {
+        return new PairKey(link.getlCluster(), link.getrCluster());
     }
 
-    private String hashCodePair(Cluster lCluster, Cluster rCluster) {
-        return hashCodePairNames(lCluster.getName(), rCluster.getName());
-    }
-
-    private String hashCodePairNames(String lName, String rName) {
+    /** The pair's names, in sorted order, for messages and {@link #toString()} only. */
+    private static String displayName(String lName, String rName) {
         if (lName.compareTo(rName) < 0) {
-            return lName + "~~~" + rName;//getlCluster().hashCode() + 31 * (getrCluster().hashCode());
+            return lName + "~~~" + rName;
         } else {
-            return rName + "~~~" + lName;//return getrCluster().hashCode() + 31 * (getlCluster().hashCode());
+            return rName + "~~~" + lName;
         }
     }
 

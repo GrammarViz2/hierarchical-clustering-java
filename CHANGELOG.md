@@ -41,6 +41,31 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   Callers that let such values into their series should filter them first. For example,
   jmotif-sax's `TSProcessor.readFileColumn` reads "NaN", and any value it cannot parse, as NaN;
   GrammarViz's GUI loader rejects "NaN".
+- `PDistClusteringAlgorithm` rejects duplicate names with `IllegalArgumentException`
+  ("Duplicate names"), as `DefaultClusteringAlgorithm` does (HC-5). 2.0.0 accepted
+  {a, a, b}, dropped one of the pairs with a message on stderr, and built a tree from the rest.
+- `DistanceMap` finds a pair by its two `Cluster` objects, not by their names (HC-5), so
+  `findByCodePair` given a new `Cluster` with the same name as one in the map returns null.
+  The clustering algorithms pass the clusters they created, so their results do not change
+  for inputs whose names do not collide (see "Fixed").
+- `HierarchyBuilder` requires the pairs in its `DistanceMap` to hold the same `Cluster`
+  objects as its cluster list (HC-5). On the first call, `agglomerate` and `flatAgg` check
+  the list and every pair in the map, and throw `IllegalArgumentException`, before changing
+  the list or the map, if:
+  - the list holds the same `Cluster` object more than once (2.0.0 threw
+    `NullPointerException`; without the check the tree gets a NaN height);
+  - a pair holds a cluster that is not in the list, or holds the same cluster twice;
+  - a pair's clusters were changed with `setlCluster` or `setrCluster` after it was added,
+    so the map stores it under other clusters.
+
+  A caller that built the pairs from other `Cluster` objects with the same names got a
+  correct tree from 2.0.0, which matched pairs by name; without this check such a caller
+  would get NaN heights, or wrong heights when only pairs that are never merged hold copies,
+  with no error. For a pair of one cluster with itself, 2.0.0 built a tree that held that
+  cluster twice. `flatAgg` checks even when its threshold allows no merge. Pairs a caller
+  adds to the map after the first call are not checked, and neither is a missing pair
+  (HC-27). The clustering algorithms build the list and the pairs from the same objects and
+  are not affected.
 
 ### Fixed
 
@@ -100,6 +125,25 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   positions.
 - `ClusterComponent.paint` threw `NullPointerException` for a leaf built with the public
   constructor, because it read the lazily created children list directly (HC-30).
+- A cluster's identity was its name, so some user names gave a wrong tree (HC-5). `DistanceMap`
+  keyed each pair by the two names joined with `~~~`, and `HierarchyBuilder` removed merged
+  clusters with `List.remove`, which compares names. A user name equal to a generated one
+  (`clstr#1`, `clstr#2`, ...) collided with the merged cluster of that number, and names that
+  contain `~~~` could give two pairs one key, as `a~~~b` + `c` and `a` + `b~~~c` do. The
+  colliding pair was dropped with a "redundant link" message on stderr and the later lookups
+  returned the wrong distance. For example, names {clstr#1, a, b, c} gave single-linkage
+  heights [1, 5, 7] where {x, a, b, c} gives [1, 3, 5] (complete [1, 6, 7] for [1, 4, 7],
+  average [1, 5.5, 7] for [1, 3.5, 6.25], weighted [1, 5.5, 7] for [1, 3.5, 6]). Pairs are now
+  keyed by the `Cluster` objects and merged clusters are removed by identity; names are for
+  display only. The `~~~` key dates from 1.0 (5019210, July 2014), the `clstr#` names from
+  1.1.0 (0ebb6f0, February 2015). **Results change** for inputs with such names: the clustering
+  algorithms now give the same tree as for the same matrix with other names. A
+  `HierarchyBuilder` whose map holds copied clusters now throws on the first call to
+  `agglomerate` or `flatAgg` (see "Changed"). On 300 random matrices (100 of
+  them with many tied distances), all four linkages, square, condensed, weighted and flat
+  clustering give byte-identical Newick trees and heights before and after. GrammarViz and
+  jmotif-gi name their items `0` to `n-1` and are not affected. `Cluster.equals` and
+  `hashCode` still compare names.
 
 ### Documentation
 

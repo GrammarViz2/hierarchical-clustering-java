@@ -92,11 +92,7 @@ public class DefaultClusteringAlgorithm implements ClusteringAlgorithm
         {
             throw new IllegalArgumentException("Undefined linkage strategy");
         }
-        int uniqueCount = new HashSet<String>(Arrays.asList(clusterNames)).size();
-        if (uniqueCount != clusterNames.length)
-        {
-            throw new IllegalArgumentException("Duplicate names");
-        }
+        InputChecks.checkNamesUnique(clusterNames);
         for (int i = 0; i < n; i++)
         {
             for (int j = i + 1; j < n; j++)
