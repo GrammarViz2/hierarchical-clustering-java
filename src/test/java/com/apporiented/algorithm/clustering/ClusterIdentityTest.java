@@ -339,6 +339,94 @@ public class ClusterIdentityTest {
         assertRejectedUnchanged("holds the same cluster twice", list, map, false, new SingleLinkageStrategy());
     }
 
+    /**
+     * HC-27: a map with no pair for a and c, or a leaf d with no pairs at all. After a and b
+     * merged, c (or d) had no link to either, so its linkage came from an empty collection:
+     * NaN heights for single, complete and weighted linkage, and for average a height of 0
+     * with a negative branch, with no error. It must fail on the first call and name the pair.
+     */
+    @Test
+    public void builderRejectsMissingPair() {
+        for (boolean flat : new boolean[]{false, true}) {
+            for (LinkageStrategy ls : LINKAGES) {
+                List<Cluster> list = leavesABC();
+                DistanceMap map = pairs(list, "both");
+                map.remove(map.findByCodePair(list.get(0), list.get(2)));
+                assertRejectedUnchanged("no pair for Cluster a and Cluster c", list, map, flat, ls);
+                HierarchyBuilder retried = new HierarchyBuilder(list, map);
+                for (int attempt = 0; attempt < 2; attempt++) {
+                    assertThrows(IllegalArgumentException.class, () -> retried.agglomerate(ls),
+                            "attempt " + attempt);
+                }
+
+                List<Cluster> withD = leavesABC();
+                DistanceMap mapD = pairs(withD, "both");
+                Cluster d = new Cluster("d");
+                d.addLeafName("d");
+                withD.add(d);
+                assertRejectedUnchanged("no pair for Cluster a and Cluster d", withD, mapD, flat, ls);
+            }
+        }
+    }
+
+    private static List<Cluster> leaves(String... names) {
+        List<Cluster> list = new ArrayList<Cluster>();
+        for (String s : names) {
+            Cluster c = new Cluster(s);
+            c.addLeafName(s);
+            list.add(c);
+        }
+        return list;
+    }
+
+    /**
+     * HC-27 with n = 4 and only (b, c) missing, 5 of 6 pairs: the missing pair involves neither
+     * the first nor the last cluster and is not the last column, so the search must cover every
+     * row and column, and the count must be compared with n(n-1)/2.
+     */
+    @Test
+    public void builderRejectsMissingInnerPair() {
+        for (boolean flat : new boolean[]{false, true}) {
+            for (LinkageStrategy ls : LINKAGES) {
+                List<Cluster> list = leaves("a", "b", "c", "d");
+                DistanceMap map = new DistanceMap();
+                for (int i = 0; i < 4; i++) {
+                    for (int j = i + 1; j < 4; j++) {
+                        if (i != 1 || j != 2) {
+                            map.add(new ClusterPair(list.get(i), list.get(j), 1.0 + i + j));
+                        }
+                    }
+                }
+                assertRejectedUnchanged("no pair for Cluster b and Cluster c", list, map, flat, ls);
+            }
+        }
+    }
+
+    /**
+     * HC-27: one pair object added as (a, x), pointed at b with setrCluster and added again. The
+     * map stored it under (a, x) and (a, b) and listed it twice, so the count of pairs reached
+     * n(n-1)/2 although (c, d) was missing: average linkage gave a root at 2.0 instead of 4.0,
+     * with no error, and complete linkage threw IndexOutOfBoundsException.
+     */
+    @Test
+    public void builderRejectsPairObjectAddedTwice() {
+        for (boolean flat : new boolean[]{false, true}) {
+            for (LinkageStrategy ls : LINKAGES) {
+                List<Cluster> list = leaves("a", "b", "c", "d");
+                DistanceMap map = new DistanceMap();
+                ClusterPair p = new ClusterPair(list.get(0), leaves("x").get(0), 5.0);
+                map.add(p);
+                p.setrCluster(list.get(1));
+                map.add(p);
+                for (int[] ij : new int[][]{{0, 2}, {0, 3}, {1, 2}, {1, 3}}) {
+                    map.add(new ClusterPair(list.get(ij[0]), list.get(ij[1]), 1.0));
+                }
+                assertEquals(6, map.list().size(), "pairs listed");
+                assertRejectedUnchanged("was added to the DistanceMap more than once", list, map, flat, ls);
+            }
+        }
+    }
+
     /** The list's own objects in the pairs build the tree, for both linkages above. */
     @Test
     public void builderAcceptsTheListsOwnClusters() {

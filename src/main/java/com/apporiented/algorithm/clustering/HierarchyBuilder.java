@@ -122,13 +122,15 @@ public class HierarchyBuilder {
 
     /**
      * On the first call, checks that the list holds each Cluster object once and that every
-     * pair in the map holds two different clusters of the list, by identity, and is stored
-     * under those clusters; throws IllegalArgumentException otherwise, before the list or the
-     * map changes. Pairs are found by their Cluster objects, so a pair holding an equal-named
+     * pair in the map is listed once, holds two different clusters of the list, by identity,
+     * and is stored under those clusters; throws IllegalArgumentException otherwise, before the
+     * list or the map changes. Pairs are found by their Cluster objects, so a pair holding an equal-named
      * copy of a list entry, or one whose clusters were changed after it was added, would be
-     * missed and give wrong heights (HC-5). The pairs this builder adds itself are always
-     * valid, so one scan is enough; pairs a caller adds to the map after the first call are not
-     * checked. A missing pair is not checked either (HC-27).
+     * missed and give wrong heights (HC-5). It also checks that the map holds a pair for every
+     * two clusters of the list: with one missing, a merge found no link for a cluster and gave
+     * a NaN height, or a wrong one, with no error (HC-27). The pairs this builder adds itself
+     * are always valid, so one scan is enough; pairs and clusters a caller adds or removes
+     * after the first call are not checked.
      */
     private void checkPairsOnce() {
         if (pairsChecked) {
@@ -140,7 +142,16 @@ public class HierarchyBuilder {
             throw new IllegalArgumentException("The cluster list holds the same Cluster object more"
                     + " than once");
         }
-        for (ClusterPair pair : distances.list()) {
+        List<ClusterPair> pairs = distances.list();
+        // A pair object added, changed with setlCluster or setrCluster and added again is
+        // stored under two keys and listed twice; each copy passes the checks below.
+        Set<ClusterPair> seen = Collections.newSetFromMap(new IdentityHashMap<ClusterPair, Boolean>());
+        for (ClusterPair pair : pairs) {
+            if (!seen.add(pair)) {
+                throw new IllegalArgumentException("Cluster pair " + pair + " was added to the"
+                        + " DistanceMap more than once; change a pair's clusters only before"
+                        + " adding it to the map");
+            }
             Cluster l = pair.getlCluster();
             Cluster r = pair.getrCluster();
             if (l == r) {
@@ -158,6 +169,21 @@ public class HierarchyBuilder {
                 throw new IllegalArgumentException("Cluster pair " + pair + " is stored in the"
                         + " DistanceMap under other clusters; change a pair's clusters only before"
                         + " adding it to the map");
+            }
+        }
+        // Each pair object above is listed once and stored under its own two list clusters, so
+        // the map holds pairs.size() different pairs of the list; fewer than n(n-1)/2 means some
+        // are missing.
+        long n = clusters.size();
+        if (pairs.size() < n * (n - 1) / 2) {
+            for (int i = 0; i < clusters.size(); i++) {
+                for (int j = i + 1; j < clusters.size(); j++) {
+                    if (distances.findByCodePair(clusters.get(i), clusters.get(j)) == null) {
+                        throw new IllegalArgumentException("The DistanceMap has no pair for "
+                                + clusters.get(i) + " and " + clusters.get(j) + "; it needs a pair"
+                                + " for every two clusters in the list");
+                    }
+                }
             }
         }
         pairsChecked = true;
