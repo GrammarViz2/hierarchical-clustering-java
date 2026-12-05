@@ -55,6 +55,13 @@ public class ClusterPair implements Comparable<ClusterPair> {
         return linkageDistance;
     }
 
+    /**
+     * Sets the distance between the two clusters. Set it before adding the pair to a
+     * {@link DistanceMap}: the map orders its pairs when they are added and does not reorder a
+     * pair whose distance changes later, so the clusters can merge in the wrong order, with no
+     * error.
+     * @param distance the distance between the two clusters
+     */
     public void setLinkageDistance(Double distance) {
         this.linkageDistance = distance;
     }

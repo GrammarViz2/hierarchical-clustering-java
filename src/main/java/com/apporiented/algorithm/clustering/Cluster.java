@@ -127,6 +127,15 @@ public class Cluster
         return "Cluster " + name;
     }
 
+    /**
+     * Two clusters are equal when their names are equal (two null names count as equal). This
+     * stays until 3.0, and it has a pitfall: a leaf named {@code clstr#1} by the caller equals
+     * the first merged cluster, which {@link HierarchyBuilder} names {@code clstr#1}. A
+     * {@code HashSet} or {@code HashMap} of a tree's nodes, {@code List.indexOf}, {@code contains} and
+     * {@code remove} on a list of nodes, and {@link #contains}, can then take one for the other.
+     * The clustering code compares clusters by identity; to tell nodes apart, compare them with
+     * {@code ==} or use an {@code IdentityHashMap}.
+     */
     @Override
     public boolean equals(Object obj)
     {
@@ -156,6 +165,10 @@ public class Cluster
         return true;
     }
 
+    /**
+     * The hash of the name, so clusters with the same name share it; see {@link #equals} for
+     * the pitfall this brings.
+     */
     @Override
     public int hashCode()
     {

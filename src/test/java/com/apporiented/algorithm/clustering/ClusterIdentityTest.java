@@ -339,6 +339,36 @@ public class ClusterIdentityTest {
         assertRejectedUnchanged("holds the same cluster twice", list, map, false, new SingleLinkageStrategy());
     }
 
+    /**
+     * HC-27: a map with no pair for a and c, or a leaf d with no pairs at all. After a and b
+     * merged, c (or d) had no link to either, so its linkage came from an empty collection:
+     * NaN heights for single, complete and weighted linkage, and for average a height of 0
+     * with a negative branch, with no error. It must fail on the first call and name the pair.
+     */
+    @Test
+    public void builderRejectsMissingPair() {
+        for (boolean flat : new boolean[]{false, true}) {
+            for (LinkageStrategy ls : LINKAGES) {
+                List<Cluster> list = leavesABC();
+                DistanceMap map = pairs(list, "both");
+                map.remove(map.findByCodePair(list.get(0), list.get(2)));
+                assertRejectedUnchanged("no pair for Cluster a and Cluster c", list, map, flat, ls);
+                HierarchyBuilder retried = new HierarchyBuilder(list, map);
+                for (int attempt = 0; attempt < 2; attempt++) {
+                    assertThrows(IllegalArgumentException.class, () -> retried.agglomerate(ls),
+                            "attempt " + attempt);
+                }
+
+                List<Cluster> withD = leavesABC();
+                DistanceMap mapD = pairs(withD, "both");
+                Cluster d = new Cluster("d");
+                d.addLeafName("d");
+                withD.add(d);
+                assertRejectedUnchanged("no pair for Cluster a and Cluster d", withD, mapD, flat, ls);
+            }
+        }
+    }
+
     /** The list's own objects in the pairs build the tree, for both linkages above. */
     @Test
     public void builderAcceptsTheListsOwnClusters() {
