@@ -14,6 +14,9 @@
 
 package com.apporiented.algorithm.clustering;
 
+import java.util.Arrays;
+import java.util.HashSet;
+
 /**
  * Argument checks shared by the clustering algorithms. Each throws
  * {@link IllegalArgumentException} with a message that names the offending item.
@@ -37,6 +40,14 @@ final class InputChecks
             {
                 throw new IllegalArgumentException("Cluster name at index " + i + " is null");
             }
+        }
+    }
+
+    static void checkNamesUnique(String[] clusterNames)
+    {
+        if (new HashSet<String>(Arrays.asList(clusterNames)).size() != clusterNames.length)
+        {
+            throw new IllegalArgumentException("Duplicate names");
         }
     }
 

@@ -66,8 +66,32 @@ public class DistanceMapTest {
         assertFalse(this.map.list().contains(ab));
         assertFalse(this.map.toString().contains("a~~~b"), this.map.toString());
         assertEquals(2.0, this.map.minDist());
-        assertNull(this.map.findByCodePair(new Cluster("a"), new Cluster("b")));
-        assertSame(bc, this.map.findByCodePair(new Cluster("c"), new Cluster("b")));
+        assertNull(this.map.findByCodePair(ab.getlCluster(), ab.getrCluster()));
+        assertSame(bc, this.map.findByCodePair(bc.getrCluster(), bc.getlCluster()));
         assertEquals(bc, this.map.removeFirst());
+    }
+
+    /** HC-5: pairs are keyed by the Cluster objects, not by their names. */
+    @Test
+    public void testPairsAreKeyedByClusterNotName() throws Exception {
+        Cluster user = new Cluster("clstr#1");
+        Cluster generated = new Cluster("clstr#1");
+        Cluster c = new Cluster("c");
+        ClusterPair userPair = new ClusterPair(c, user, 1.0);
+        ClusterPair generatedPair = new ClusterPair(generated, c, 2.0);
+        assertTrue(this.map.add(userPair));
+        assertTrue(this.map.add(generatedPair), "a pair with a same-named cluster is a new pair");
+        assertSame(userPair, this.map.findByCodePair(user, c));
+        assertSame(generatedPair, this.map.findByCodePair(c, generated));
+        assertNull(this.map.findByCodePair(new Cluster("c"), new Cluster("clstr#1")));
+
+        // 'a~~~b' + 'c' and 'a' + 'b~~~c' had the same key, 'a~~~b~~~c'
+        ClusterPair p1 = new ClusterPair(new Cluster("a~~~b"), new Cluster("c"), 3.0);
+        ClusterPair p2 = new ClusterPair(new Cluster("a"), new Cluster("b~~~c"), 4.0);
+        assertTrue(this.map.add(p1));
+        assertTrue(this.map.add(p2));
+        assertEquals(4, this.map.list().size());
+        assertTrue(this.map.remove(userPair));
+        assertSame(generatedPair, this.map.findByCodePair(generated, c));
     }
 }

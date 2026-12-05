@@ -23,7 +23,7 @@ import java.util.List;
  * Clusters a condensed distance matrix: one row holding the n(n-1)/2 pairwise distances in the
  * order of MATLAB's pdist and scipy's squareform. Each method throws
  * {@link IllegalArgumentException} for a null or empty matrix, a row of the wrong length, a null
- * or empty name array, a null name, a missing linkage strategy, or a NaN, infinite or negative
+ * or empty name array, a null or duplicate name, a missing linkage strategy, or a NaN, infinite or negative
  * distance. Only the first row is read and checked; further rows are ignored.
  * {@link #performWeightedClustering} ignores the weights and does not check them (HC-9).
  */
@@ -84,6 +84,7 @@ public class PDistClusteringAlgorithm implements ClusteringAlgorithm {
         if (linkageStrategy == null) {
             throw new IllegalArgumentException("Undefined linkage strategy");
         }
+        InputChecks.checkNamesUnique(clusterNames);
         for (int k = 0; k < distances[0].length; k++) {
             InputChecks.checkDistance(distances[0][k], k);
         }

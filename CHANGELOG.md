@@ -41,6 +41,13 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   Callers that let such values into their series should filter them first. For example,
   jmotif-sax's `TSProcessor.readFileColumn` reads "NaN", and any value it cannot parse, as NaN;
   GrammarViz's GUI loader rejects "NaN".
+- `PDistClusteringAlgorithm` rejects duplicate names with `IllegalArgumentException`
+  ("Duplicate names"), as `DefaultClusteringAlgorithm` does (HC-5). 2.0.0 accepted
+  {a, a, b}, dropped one of the pairs with a message on stderr, and built a tree from the rest.
+- `DistanceMap` finds a pair by its two `Cluster` objects, not by their names (HC-5), so
+  `findByCodePair` given a new `Cluster` with the same name as one in the map returns null.
+  The clustering algorithms pass the clusters they created, so their results do not change
+  for inputs whose names do not collide (see "Fixed").
 
 ### Fixed
 
@@ -100,6 +107,23 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   positions.
 - `ClusterComponent.paint` threw `NullPointerException` for a leaf built with the public
   constructor, because it read the lazily created children list directly (HC-30).
+- A cluster's identity was its name, so some user names gave a wrong tree (HC-5). `DistanceMap`
+  keyed each pair by the two names joined with `~~~`, and `HierarchyBuilder` removed merged
+  clusters with `List.remove`, which compares names. A user name equal to a generated one
+  (`clstr#1`, `clstr#2`, ...) collided with the merged cluster of that number, and names that
+  contain `~~~` could give two pairs one key, as `a~~~b` + `c` and `a` + `b~~~c` do. The
+  colliding pair was dropped with a "redundant link" message on stderr and the later lookups
+  returned the wrong distance. For example, names {clstr#1, a, b, c} gave single-linkage
+  heights [1, 5, 7] where {x, a, b, c} gives [1, 3, 5] (complete [1, 6, 7] for [1, 4, 7],
+  average [1, 5.5, 7] for [1, 3.5, 6.25], weighted [1, 5.5, 7] for [1, 3.5, 6]). Pairs are now
+  keyed by the `Cluster` objects and merged clusters are removed by identity; names are for
+  display only. The `~~~` key dates from 1.0 (5019210, July 2014), the `clstr#` names from
+  1.1.0 (0ebb6f0, February 2015). **Results change** only for inputs with such names: they
+  now give the same tree as the same matrix with other names. On 300 random matrices (100 of
+  them with many tied distances), all four linkages, square, condensed, weighted and flat
+  clustering give byte-identical Newick trees and heights before and after. GrammarViz and
+  jmotif-gi name their items `0` to `n-1` and are not affected. `Cluster.equals` and
+  `hashCode` still compare names.
 
 ### Documentation
 

@@ -63,8 +63,8 @@ public class HierarchyBuilder {
     public void agglomerate(LinkageStrategy linkageStrategy) {
         ClusterPair minDistLink = distances.removeFirst();
         if (minDistLink != null) {
-            clusters.remove(minDistLink.getrCluster());
-            clusters.remove(minDistLink.getlCluster());
+            removeSame(clusters, minDistLink.getrCluster());
+            removeSame(clusters, minDistLink.getlCluster());
 
             Cluster oldClusterL = minDistLink.getlCluster();
             Cluster oldClusterR = minDistLink.getrCluster();
@@ -97,6 +97,19 @@ public class HierarchyBuilder {
                 distances.add(newLinkage);
             }
             clusters.add(newCluster);
+        }
+    }
+
+    /**
+     * Removes {@code cluster} itself. List.remove would use Cluster.equals, which compares
+     * names, and could remove a different cluster with the same name (HC-5).
+     */
+    private static void removeSame(List<Cluster> clusters, Cluster cluster) {
+        for (int i = 0; i < clusters.size(); i++) {
+            if (clusters.get(i) == cluster) {
+                clusters.remove(i);
+                return;
+            }
         }
     }
 
