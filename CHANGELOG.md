@@ -123,3 +123,8 @@ so a local `mvn install` from master shadowed the Central artifact (HC-25).
   merge heights (HC-12). Before, no test compared trees with an independent implementation:
   `NaiveReferenceTest` checks leaf sets and heights, but against the library's own update
   rules.
+- `ClusterTest` checks `toConsole` against the README's single-linkage example, at indent 0
+  and 1, and `getTotalDistance` to the exact value: 10.75 for the WPGMA root of the README
+  matrix and 9.75 for its subtree `clstr#4`. Before, `toConsole` had no test and
+  `getTotalDistance` was cast to `int` and compared with 10, which any value from 10 up to
+  11 passed (HC-12).
