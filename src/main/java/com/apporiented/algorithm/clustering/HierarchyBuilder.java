@@ -121,13 +121,14 @@ public class HierarchyBuilder {
     }
 
     /**
-     * Before the first merge, checks that every pair in the map holds two different clusters
-     * of the list, by identity, and throws IllegalArgumentException otherwise, before the list
-     * or the map changes. Pairs are found by their Cluster objects, so a pair holding an
-     * equal-named copy of a list entry would be missed and give wrong heights (HC-5). The
-     * pairs this builder adds itself are always valid, so one scan is enough; pairs a caller
-     * adds to the map after the first merge are not checked. A missing pair is not checked
-     * either (HC-27).
+     * On the first call, checks that the list holds each Cluster object once and that every
+     * pair in the map holds two different clusters of the list, by identity, and is stored
+     * under those clusters; throws IllegalArgumentException otherwise, before the list or the
+     * map changes. Pairs are found by their Cluster objects, so a pair holding an equal-named
+     * copy of a list entry, or one whose clusters were changed after it was added, would be
+     * missed and give wrong heights (HC-5). The pairs this builder adds itself are always
+     * valid, so one scan is enough; pairs a caller adds to the map after the first call are not
+     * checked. A missing pair is not checked either (HC-27).
      */
     private void checkPairsOnce() {
         if (pairsChecked) {
@@ -135,6 +136,10 @@ public class HierarchyBuilder {
         }
         Set<Cluster> inList = Collections.newSetFromMap(new IdentityHashMap<Cluster, Boolean>());
         inList.addAll(clusters);
+        if (inList.size() != clusters.size()) {
+            throw new IllegalArgumentException("The cluster list holds the same Cluster object more"
+                    + " than once");
+        }
         for (ClusterPair pair : distances.list()) {
             Cluster l = pair.getlCluster();
             Cluster r = pair.getrCluster();
@@ -148,6 +153,11 @@ public class HierarchyBuilder {
                             + ", which is not in the cluster list; the DistanceMap pairs must hold"
                             + " the same Cluster objects as the list, not copies with the same names");
                 }
+            }
+            if (distances.findByCodePair(l, r) != pair) {
+                throw new IllegalArgumentException("Cluster pair " + pair + " is stored in the"
+                        + " DistanceMap under other clusters; change a pair's clusters only before"
+                        + " adding it to the map");
             }
         }
         pairsChecked = true;

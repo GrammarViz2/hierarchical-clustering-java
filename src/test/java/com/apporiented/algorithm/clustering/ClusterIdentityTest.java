@@ -254,6 +254,71 @@ public class ClusterIdentityTest {
         }
     }
 
+    /** A caller that catches the exception and calls again gets the exception again. */
+    @Test
+    public void builderRejectsAgainOnRetry() {
+        for (boolean flat : new boolean[]{false, true}) {
+            List<Cluster> list = leavesABC();
+            DistanceMap map = pairs(list, "both", new int[]{0, 2});
+            assertRejectedUnchanged("same Cluster objects as the list", list, map, flat, new CompleteLinkageStrategy());
+            HierarchyBuilder builder = new HierarchyBuilder(list, map);
+            for (int attempt = 0; attempt < 2; attempt++) {
+                assertThrows(IllegalArgumentException.class, () -> {
+                    if (flat) {
+                        builder.flatAgg(new CompleteLinkageStrategy(), 100.0);
+                    } else {
+                        builder.agglomerate(new CompleteLinkageStrategy());
+                    }
+                }, "attempt " + attempt);
+            }
+        }
+    }
+
+    /**
+     * A pair added with a copy of a and then pointed at the list's a with setlCluster: the map
+     * still keyed it by the copy, so complete linkage put c at 2 instead of 4, with no error.
+     */
+    @Test
+    public void builderRejectsPairChangedAfterAdding() {
+        for (boolean flat : new boolean[]{false, true}) {
+            for (boolean left : new boolean[]{true, false}) {
+                List<Cluster> list = leavesABC();
+                DistanceMap map = pairs(list, left ? "left" : "right", new int[]{0, 2});
+                ClusterPair ac = null;
+                for (ClusterPair p : map.list()) {
+                    if (p.getLinkageDistance() == 4.0) {
+                        ac = p;
+                    }
+                }
+                if (left) {
+                    ac.setlCluster(list.get(0));
+                } else {
+                    ac.setrCluster(list.get(2));
+                }
+                assertRejectedUnchanged("stored in the DistanceMap under other clusters", list, map, flat,
+                        new CompleteLinkageStrategy());
+            }
+            // the list's own (a, c) pointed at b: its clusters now match the stored pair (a, b)
+            List<Cluster> list = leavesABC();
+            DistanceMap map = pairs(list, "both");
+            map.findByCodePair(list.get(0), list.get(2)).setrCluster(list.get(1));
+            assertRejectedUnchanged("stored in the DistanceMap under other clusters", list, map, flat,
+                    new CompleteLinkageStrategy());
+        }
+    }
+
+    /** The same Cluster object twice in the list gave a NaN height (2.0.0: NullPointerException). */
+    @Test
+    public void builderRejectsSameClusterTwiceInList() {
+        for (boolean flat : new boolean[]{false, true}) {
+            List<Cluster> list = leavesABC();
+            DistanceMap map = pairs(list, "both");
+            list.add(list.get(0));
+            assertRejectedUnchanged("same Cluster object more than once", list, map, flat,
+                    new CompleteLinkageStrategy());
+        }
+    }
+
     /** flatAgg checks the pairs even when its threshold allows no merge. */
     @Test
     public void flatAggChecksPairsWithoutMerging() {
